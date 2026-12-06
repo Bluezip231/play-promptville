@@ -16,7 +16,7 @@
 <body>
   <main class="game" aria-label="Promptville practice chat">
     <header class="topbar">
-      <button data-action="town" class="plain">Town</button>
+      <button data-action="town" class="plain">Games</button>
       <span class="wordmark">Promptville</span>
       <button id="size" data-action="size" class="plain" aria-label="Larger text" aria-pressed="false">Aa</button>
       <button id="listen" data-action="listen">Listen</button>
@@ -31,11 +31,12 @@
         <picture><img class="diner" src="art/roses.jpg" width="1000" height="400" alt="Biscuit wears a party hat beside Rose’s Diner in the town square."></picture>
         <button id="door-receipt" class="plain" data-action="door" hidden><span class="door-scene"><canvas aria-hidden="true"></canvas></span><span>Your invitation is up!<small>See it on the diner door</small></span></button>
         <img id="bakery-front" class="diner" hidden src="art/stall.jpg" alt="Rose welcomes you to her striped bake sale stall in the park." width="1000" height="400">
+        <p class="lesson" id="lesson"></p>
         <h1 id="title"></h1>
         <blockquote class="note"><strong>Rose’s note for you</strong><p id="brief"></p></blockquote>
         <div class="speaker"><img src="art/beacon.jpg" width="40" height="40" alt="">Practice Haven</div>
-        <p class="welcome">What can I help you make or explain?</p>
-        <p class="small">Practice chat. Type the details or send Rose’s note.</p>
+        <p class="welcome">Ask me to make an invitation.</p>
+        <p class="small">This is a pretend AI chat. Your messages stay here.</p>
       </header>
       <div id="turns"></div>
     </section>

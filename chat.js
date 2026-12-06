@@ -165,6 +165,12 @@
       }
       if (r.ready) ending += button('what-if', 'What if it said 3 AM?', 'link', actions);
     }
+    if (latest && (r.card || r.state.poster)) {
+      ending += '<aside class="takeaway"><strong>' + (story === bake ? 'Try changing just one thing' : 'Keep the conversation going') +
+        '</strong><p>' + (story === bake ? 'Tell me what to change and what to keep. Then check your poster.' :
+        'If something looks wrong, type a correction below. You can keep the rest of the invitation.') +
+        '</p>' + button('reuse','Use this prompt in another AI chat','plain') + '</aside>';
+    }
     return '<article class="turn' + (story === bake && latest && r.state.poster ? ' has-poster' : '') + '"><div class="bubble">' + html(turn.q) + (turn.attached ? '<div class="small">Sent with this message · ' + html(story.noteTitle) + '</div>' : '') +
       '</div><div class="turn-tools">' + button('edit', 'Edit a copy', 'link', actions) + button('copy-request','Copy request','link',actions) +
       '</div>' + who.outerHTML + '<p class="reply">' + html(r.text) + '</p>' + (r.card ? invitation(r) : '') + ending + '</article>';
@@ -186,7 +192,7 @@
       el.innerHTML = '<p class="guidance">' + (last?.state.poster ? 'What should stand out from across the park?' : 'What could Rose hang up so people see the sale?') + '</p>' + button('hint','Show an editable example','link');
     } else if (!last || hint || last.kind === 'hint') {
       const exampleText = story.exampleFor(last?.state);
-      el.innerHTML = '<p class="guidance">Type this in the box, or tap it to fill in.</p><button type="button" class="fill" data-action="fill"><span>' +
+      el.innerHTML = '<p class="guidance">Type your own request or tap the example. Then tap Send.</p><button type="button" class="fill" data-action="fill"><span>' +
         html(exampleText) + '</span><b>Fill in</b></button>';
     } else {
       el.innerHTML = button('hint', 'Show an example', 'link');
@@ -204,8 +210,10 @@
     const receipt = $('#door-receipt');
     receipt.hidden = !baking || !postedCard();
     if (!receipt.hidden) drawCard(receipt.querySelector('canvas'),postedCard());
-    $('.welcome').textContent = baking ? 'What would you like to make for Rose?' : 'What can I help you make or explain?';
-    $('.intro > .small').textContent = baking ? 'Practice chat. Try your own words, or ask for a hint.' : 'Practice chat. Type the details or send Rose’s note.';
+    $('#lesson').textContent = baking ? 'AI practice · Revise a poster' : 'AI practice · Give details';
+    $('.welcome').textContent = baking ? 'Ask me for a poster. Then tell me what to change.' : 'Ask me to make an invitation. You can give me the details as we go.';
+    box.placeholder = c.turns.length ? 'Reply or ask for a change…' : baking ? 'Ask for a poster…' : 'Ask for an invitation…';
+    $('.intro > .small').textContent = 'This is a pretend AI chat. Your messages stay in this browser.';
     feed.setAttribute('aria-label', story.chatLabel);
     document.documentElement.classList.toggle('large', Boolean(db.large));
     $('#size').setAttribute('aria-pressed', String(Boolean(db.large)));
@@ -332,11 +340,30 @@
       html(bake.describe(poster)) + '"></canvas>' + button('close','Back to the game'));
     window.PromptvillePoster.draw(panel.querySelector('.park-print'),poster).catch(() => announce('Couldn’t open the poster.'));
   }
+  function reusePrompt(result) {
+    const card = result.card;
+    const poster = result.state.poster;
+    const prompt = card
+      ? 'Write a birthday invitation for ' + card.person + (card.age ? ', turning ' + card.age : '') +
+        '. Include ' + birthday.cardLines(card).slice(0,2).join(' at ') + '. Keep it short and friendly. Ask me if you need more details.'
+      : 'Design a bake sale poster for ' + poster.day + ' at ' + bake.timeOf(poster) +
+        ' in the park. Use the title “Rose’s Bake Sale”, ' + ['small', 'easy-to-read', 'extra large'][poster.size] +
+        ' ' + poster.color + ' lettering, and a picture of cherry pie and cookies' +
+        (poster.cupcakes ? ' with cupcakes.' : ' without cupcakes.');
+    show('Try it in a real AI chat',
+      '<p>A prompt is what you ask AI to do. Here are the details from your ' + (card ? 'invitation' : 'poster') +
+      ' in one request.</p><label for="reuse-text"><strong>Change it to fit your plans</strong></label>' +
+      '<textarea id="reuse-text" rows="5"></textarea><div class="row">' + button('copy-full','Copy prompt') +
+      button('close','Back to game','plain') + '</div><p>Paste it into ChatGPT or Claude when you’re ready. Copying sends nothing. Leave out private details.</p>' +
+      '<p><strong>Check the result.</strong> Did it keep the day, time and place? Try a follow-up like “' +
+      (card ? 'Make it more playful but keep the party details.' : 'Make the time easier to read and keep the colors.') + '”</p>');
+    $('#reuse-text').value = prompt;
+  }
   function showTown() {
     const card = postedCard(), poster = townPoster();
     const parkStatus = poster ? 'Your poster says ' + poster.day + ' at ' + bake.timeOf(poster) + '.'
       : 'Help Rose make a bake sale poster.';
-    show('Town square', '<p>Tap the diner or the park to play.</p>' +
+    show('Town square', '<p>Choose a game. You can switch anytime and come back to your chat.</p>' +
       '<div class="town-map"><div class="landmarks"><img src="art/town.jpg" alt="">' +
       (card ? '<canvas class="map-card" aria-hidden="true"></canvas>' : '') +
       (poster ? '<canvas class="map-print" width="1200" height="1500" aria-hidden="true"></canvas>' : '') +
@@ -369,8 +396,16 @@
   async function copy(text) {
     try {
       await navigator.clipboard.writeText(text);
+      if (panel.open && $('#reuse-text')) panel.querySelector('[data-action=copy-full]').textContent = 'Copied! Copy again';
       announce('Copied. Your words are ready to paste.');
     } catch {
+      const editable = panel.open && $('#reuse-text');
+      if (editable) {
+        panel.querySelector('[data-action=copy-full]').textContent = 'Use your device’s Copy menu';
+        editable.focus(); editable.select();
+        announce('Use Copy in your device’s text menu.');
+        return;
+      }
       show('Copy your words', '<p>Select Copy from your device’s text menu.</p><textarea readonly aria-label="Text to copy" rows="4"></textarea>' + button('close','Done'));
       const field = $('#panel-body textarea'); field.value = text; field.focus(); field.select();
     }
@@ -435,6 +470,8 @@
     const a = b.dataset.action, c = current();
     if (a !== 'listen') stopVoice();
     switch (a) {
+      case 'reuse': return reusePrompt(c.turns.at(-1).result);
+      case 'copy-full': return copy($('#reuse-text').value);
       case 'town': return showTown();
       case 'listen': return listen();
       case 'size': db.large = !db.large; save(); return paint();

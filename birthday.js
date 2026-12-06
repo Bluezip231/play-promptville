@@ -141,6 +141,7 @@
       for (const k of keys) if (!facts[k] || noteRequest) facts[k] = goal[k];
     }
     Object.assign(facts, given);
+    if (comparable(facts.person) === 'biscuit') facts.person = goal.person;
     if (unnamedGuest) delete facts.person;
     if (!given.age && !rename && (unnamedGuest || comparable(facts.person) !== comparable(previous.facts?.person))) {
       delete facts.age;

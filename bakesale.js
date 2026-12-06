@@ -40,7 +40,7 @@
     const namedColor = requestedColor(choices);
     const wantsColor = Boolean(text.match(colorsIn)) || /\bcolou?rs?\b/.test(text);
     if (namedColor) p.color = namedColor;
-    const bigger = /\b(?:bigger|larger|large print|big(?:ger)? (?:words|letters|text)|enlarge)\b/.test(text);
+    const bigger = /\b(?:easier to (?:read|see)|more readable|hard to read|too small|bigger|larger|large print|big(?:ger)? (?:words|letters|text)|enlarge)\b/.test(text);
     const smaller = /\b(?:smaller|shrink|small print)\b/.test(text);
     if (bigger || smaller) p.size = Math.max(0, Math.min(2, p.size + (bigger ? 1 : -1)));
     const cupcakes = /\bcup\s?cakes?\b/.test(text);
