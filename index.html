@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+  <meta name="theme-color" content="#fff1cf">
+  <link rel="icon" href="data:,">
+  <title>Biscuit’s birthday · Promptville</title>
+  <link rel="stylesheet" href="style.css">
+  <script defer src="clock.js"></script>
+  <script defer src="birthday.js"></script>
+  <script defer src="bakesale.js"></script>
+  <script defer src="poster.js"></script>
+  <script defer src="chat.js"></script>
+</head>
+<body>
+  <main class="game" aria-label="Promptville practice chat">
+    <header class="topbar">
+      <button data-action="town" class="plain">Town</button>
+      <span class="wordmark">Promptville</span>
+      <button id="size" data-action="size" class="plain" aria-label="Larger text" aria-pressed="false">Aa</button>
+      <button id="listen" data-action="listen">Listen</button>
+    </header>
+    <nav aria-label="Conversation" class="pinned">
+      <button class="link" data-action="note">Rose’s note</button>
+      <button class="link" data-action="new">New chat</button>
+      <button class="link" data-action="history">History</button>
+    </nav>
+    <section id="feed" aria-label="Birthday conversation" tabindex="-1">
+      <header class="intro">
+        <picture><img class="diner" src="art/roses.jpg" width="1000" height="400" alt="Biscuit wears a party hat beside Rose’s Diner in the town square."></picture>
+        <button id="door-receipt" class="plain" data-action="door" hidden><span class="door-scene"><canvas aria-hidden="true"></canvas></span><span>Your invitation is up!<small>See it on the diner door</small></span></button>
+        <img id="bakery-front" class="diner" hidden src="art/stall.jpg" alt="Rose welcomes you to her striped bake sale stall in the park." width="1000" height="400">
+        <h1 id="title"></h1>
+        <blockquote class="note"><strong>Rose’s note for you</strong><p id="brief"></p></blockquote>
+        <div class="speaker"><img src="art/beacon.jpg" width="40" height="40" alt="">Practice Haven</div>
+        <p class="welcome">What can I help you make or explain?</p>
+        <p class="small">Practice chat. Type the details or send Rose’s note.</p>
+      </header>
+      <div id="turns"></div>
+    </section>
+    <form id="dock">
+      <div id="suggestion"></div>
+      <div id="attachment" hidden>
+        <span>Rose’s note · Ready to send</span><button class="link" type="button" data-action="remove-note">Remove</button>
+      </div>
+      <div class="composer">
+        <textarea id="message" rows="1" maxlength="1500" aria-label="Message Haven" placeholder="Message Haven…"></textarea>
+        <button id="send" type="submit" disabled>Send ↑</button>
+      </div>
+      <footer><button type="button" data-action="help" class="link">Help &amp; hints</button><button type="button" data-action="attach" class="link">Attach Rose’s note</button></footer>
+    </form>
+    <noscript>This practice chat needs JavaScript to play.</noscript>
+  </main>
+  <dialog id="panel" aria-labelledby="panel-title">
+    <div class="panel-head">
+      <h2 id="panel-title"></h2>
+      <button type="button" class="plain close" aria-label="Close" data-action="close">×</button>
+    </div>
+    <div id="panel-body"></div>
+  </dialog>
+  <div id="status" role="status" aria-live="polite" aria-atomic="true"></div>
+</body>
+</html>
