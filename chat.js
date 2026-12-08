@@ -171,9 +171,10 @@
         'If something looks wrong, type a correction below. You can keep the rest of the invitation.') +
         '</p>' + button('reuse','Use this prompt in another AI chat','plain') + '</aside>';
     }
+    const [tip,rating]=latest && current().startedWeek ? feedback(current()) : ['',''];
     return '<article class="turn' + (story === bake && latest && r.state.poster ? ' has-poster' : '') + '"><div class="bubble">' + html(turn.q) + (turn.attached ? '<div class="small">Sent with this message · ' + html(story.noteTitle) + '</div>' : '') +
       '</div><div class="turn-tools">' + button('edit', 'Edit a copy', 'link', actions) + button('copy-request','Copy request','link',actions) +
-      '</div>' + who.outerHTML + '<p class="reply">' + html(r.text) + '</p>' + (r.card ? invitation(r) : '') + ending + '</article>';
+      '</div>' + who.outerHTML + '<p class="reply">' + html(r.text) + '</p>' + (r.card ? invitation(r) : '') + tip + ending + rating + '</article>';
   }
   function fit() {
     box.style.height = 'auto';
@@ -183,6 +184,9 @@
   function suggestion() {
     const c = current(), last = c.turns.at(-1)?.result;
     const el = $('#suggestion');
+    if(!last && !hint && story===birthday && db.chats.some(x=>x.reached && x.story!=='bake')){
+      el.innerHTML=button('hint','Show an example','link'); return;
+    }
     if (story === bake && !hint && last?.kind !== 'hint') {
       el.innerHTML = last?.state.poster && last.kind !== 'miss' ? '' : button('bake-hint','Get a hint','link');
       return;
@@ -191,13 +195,23 @@
     if (story === bake && (hint === 'clue' || (!hint && last?.kind === 'hint'))) {
       el.innerHTML = '<p class="guidance">' + (last?.state.poster ? 'What should stand out from across the park?' : 'What could Rose hang up so people see the sale?') + '</p>' + button('hint','Show an editable example','link');
     } else if (!last || hint || last.kind === 'hint') {
-      const exampleText = story.exampleFor(last?.state);
+      let exampleText = story.exampleFor(last?.state);
+      if(story===birthday && last?.card && !last.ready){
+        const clean=x=>String(x).toLowerCase().replace(/[^a-z0-9]/g,'');
+        if(['person','day','place'].some(k=>clean(last.card[k])!==clean(birthday.goal[k])))
+          exampleText='Make it for Biscuit on Saturday at 3 PM at Rose’s Diner.';
+      }
       el.innerHTML = '<p class="guidance">Type your own request or tap the example. Then tap Send.</p><button type="button" class="fill" data-action="fill"><span>' +
         html(exampleText) + '</span><b>Fill in</b></button>';
     } else {
       el.innerHTML = button('hint', 'Show an example', 'link');
     }
   }
+  const visibleTip=new IntersectionObserver(entries=>{
+    if(entries.some(e=>e.isIntersecting && e.target.isConnected) && current().coach){
+      current().coach.seen=true; save();
+    }
+  },{threshold:0.5});
   function paint(position = 'stay') {
     const c = current(), old = feed.scrollTop;
     story = storyFor(c);
@@ -212,13 +226,18 @@
     if (!receipt.hidden) drawCard(receipt.querySelector('canvas'),postedCard());
     $('#lesson').textContent = baking ? 'AI practice · Revise a poster' : 'AI practice · Give details';
     $('.welcome').textContent = baking ? 'Ask me for a poster. Then tell me what to change.' : 'Ask me to make an invitation. You can give me the details as we go.';
+    if(!c.turns.length && db.chats.some(x=>x.reached && storyFor(x)===story))
+      $('.welcome').textContent=baking ? 'Try a new challenge. Ask for a poster, then change two things in one message. Help is still available.' : 'Try a new challenge. Can you give me every party detail in one message? You can still ask for an example.';
     box.placeholder = c.turns.length ? 'Reply or ask for a change…' : baking ? 'Ask for a poster…' : 'Ask for an invitation…';
-    $('.intro > .small').textContent = 'This is a pretend AI chat. Your messages stay in this browser.';
+    $('.intro > .small').textContent = 'This is a pretend AI chat. Your chat stays here. You can share practice totals under Games.';
     feed.setAttribute('aria-label', story.chatLabel);
     document.documentElement.classList.toggle('large', Boolean(db.large));
     $('#size').setAttribute('aria-pressed', String(Boolean(db.large)));
     const canUndo = baking && bake.revisions(c.turns).length > 1;
     $('#turns').innerHTML = c.turns.map((turn,i) => turnMarkup(turn,i,i === c.turns.length - 1,canUndo)).join('');
+    visibleTip.disconnect();
+    const coach=feed.querySelector('.coach');
+    if(coach) visibleTip.observe(coach);
     const canvas = feed.querySelector('.poster canvas');
     if (canvas) window.PromptvillePoster.draw(canvas,c.turns.at(-1).result.state.poster)
       .catch(() => announce('The poster picture could not open. Try reopening the game.'));
@@ -359,11 +378,70 @@
       (card ? 'Make it more playful but keep the party details.' : 'Make the time easier to read and keep the colors.') + '”</p>');
     $('#reuse-text').value = prompt;
   }
+  const L=window.PVLearn;
+  function learning(){
+    return db.learning ||= {local:{v:1,id:Array.from(crypto.getRandomValues(new Uint8Array(12)),x=>x.toString(16).padStart(2,'0')).join(''),rev:0,weeks:{}},pool:[]};
+  }
+  const ratings=['Confusing','Okay','Fun'];
+  function feedback(c){
+    const tip=c.coach ? '<aside class="takeaway coach"><strong>Try this</strong><p>'+html(L.tips[c.coach.s][c.coach.arm])+'</p>'+
+      (c.streak===0 ? button('coach-example','Help me write it','plain') : '')+'</aside>' : '';
+    return [tip,'<details class="rating" '+(c.reached?'open':'')+'><summary>How was this game?</summary><p>Optional. Your rating stays here unless you share a report.</p><div class="row">'+
+      ratings.map((x,i)=>button('rate',x,'plain','aria-pressed="'+(c.rating===i)+'" data-score="'+i+'"')).join('')+'</div><p role="status">'+(c.rating!=null?'Rating saved. You can change it anytime.':'')+'</p>'+button('stats','View progress','link')+'</details>'];
+  }
+  const percent=(w,n)=>n?Math.round(100*w/n)+'%':'No attempts yet';
+  function bar(label,w,n,rate=true){
+    return '<div class="measure"><strong>'+html(label)+'</strong><span>'+(rate?(n?percent(w,n)+' · '+w+' of '+n:'No attempts yet'):w)+'</span><div aria-hidden="true"><i style="width:'+(n?100*w/n:0)+'%"></i></div></div>';
+  }
+  let incoming=null;
+  function stats(snapshot=null){
+    const {local,pool}=learning(), reports=snapshot?[snapshot]:[local,...pool], a=L.total(reports);
+    const dates=[...new Set(reports.flatMap(r=>Object.keys(r.weeks)))].sort();
+    const stalls=L.stages.map((label,i)=>[label,a[5+i*5]]).sort((x,y)=>y[1]-x[1]);
+    show('Learning dashboard','<section class="report"><p>'+ (snapshot?'Shared snapshot. These totals are separate from your own results.':pool.length?'This browser and '+pool.length+' imported reports.':'This browser only. Other phones can share a report with you.')+'</p>'+
+      '<div class="score">'+(a[0]?percent(a[1],a[0]):'Ready to play')+'</div><p>'+a[1]+' of '+a[0]+' practice chats reached the goal. Replays count separately.</p>'+
+      '<p class="small">Match Rose’s invitation or make and revise her poster with the correct day and time.</p>'+
+      '<h3>Success by starting week</h3>'+(dates.map(d=>{const x=L.sum(reports.map(r=>r.weeks[d]).filter(Boolean));return x[0]?bar(d,x[1],x[0]):'';}).join('')||'Play a story to start your chart.')+
+      '<h3>Where people needed help</h3><p>Turns without measured progress, including requests for help.</p>'+stalls.map(([k,v])=>bar(k,v,stalls[0][1],false)).join('')+
+      '<h3>Common mix-ups</h3><p>Each draft counts, so a repeated mistake can appear more than once.</p>'+
+      ['Different birthday name','Different party day','Different party time','Different party place','Request not understood','Poster already looked that way'].map((k,i)=>bar(k,a[30+i],Math.max(...a.slice(30)),false)).join('')+
+      '<h3>Which hints helped?</h3><p>How often did the next attempt move forward? A small sample can be misleading.</p>'+
+      L.stages.map((k,i)=>{const [n,w,m,v]=a.slice(6+i*5);return '<details><summary>'+k+' · '+(n+m)+(n+m===1?' attempt':' attempts')+'</summary>'+bar('Question',w,n)+bar('Example',v,m)+'<p>Next hint here would be “'+html(L.tips[i][L.choose(a,i)])+'”</p></details>';}).join('')+
+      '<h3>Player ratings</h3>'+ratings.map((k,i)=>bar(k,a[2+i],a[2]+a[3]+a[4],false)).join('')+
+      '<details><summary>How the game learns</summary><p>At each step the game tries a question and an example. It favors whichever more often leads to progress, but still tests the less familiar one. This is a two-choice bandit using UCB1.</p><p>Progress means starting the invitation conversation, adding correct details, matching the invitation, or making or changing a poster. After two steps forward, hints fade. If you get stuck they return. You can always ask for help.</p><p>Ratings tell us how it felt. Only next-attempt results teach the hint picker. These charts cannot prove someone learned the skill. Try a fresh task without help to check.</p></details>'+
+      (snapshot?button('stats','See my own dashboard'):button('share-stats','Share my results')+' '+button('snapshot','Share dashboard snapshot','plain')+' '+(pool.length?button('forget-pool','Manage imported reports','plain'):''))+'</section>');
+  }
+  function shareStats(){
+    const local=learning().local;
+    const url='https://bluezip231.github.io/play-promptville/#report='+btoa(JSON.stringify(local));
+    show('Share my results','<p>Anyone with this link can see your weekly counts, ratings and a random browser code that lets them update your report. It leaves out chats and imported reports. Nothing is sent until you share the link.</p><label>Report link<textarea id="report-link" readonly>'+html(url)+'</textarea></label>'+button('copy-stats','Copy report link')+' '+button('stats','Back','plain'));
+  }
+  function shareSnapshot(){
+    const {local,pool}=learning(), weeks={};
+    for(const r of [local,...pool]) for(const [d,a] of Object.entries(r.weeks))
+      weeks[d]=L.sum([weeks[d]||L.blank(),a]);
+    const url='https://bluezip231.github.io/play-promptville/#snapshot='+btoa(JSON.stringify({v:1,id:'0'.repeat(24),rev:0,weeks}));
+    show('Share dashboard snapshot','<p>This read-only link includes combined weekly counts and ratings, including imported results. Anyone with it can view this snapshot. Chats and browser codes stay private. Share a fresh link when results change.</p><label>Snapshot link<textarea id="report-link" readonly>'+html(url)+'</textarea></label>'+button('copy-stats','Copy snapshot link')+' '+button('stats','Back','plain'));
+  }
+  function openReport(){
+    if(location.hash.startsWith('#snapshot=')){
+      try{return stats(L.parse(location.hash.slice(10)));}
+      catch{return show('Couldn’t read this snapshot','Ask for a fresh link.');}
+    }
+    if(location.hash==='#progress') return stats();
+    if(!location.hash.startsWith('#report=')) return;
+    const raw=location.hash.slice(8);
+    try{history.replaceState(null,'',location.pathname+location.search);}catch{}
+    try{incoming=L.parse(raw);}catch{return show('Couldn’t read this report','Ask for a fresh link.');}
+    const {local,pool}=learning(), old=pool.find(x=>x.id===incoming.id), a=L.total([incoming]);
+    if(local.id===incoming.id || old?.rev>=incoming.rev) return show('Already counted',button('stats','View progress'));
+    show('Shared practice results','<p>'+a[1]+' of '+a[0]+' chats reached the goal. Only add reports from testers you trust. This '+(old?'updates an earlier report':'adds these counts')+' on this browser and helps choose future hints. You can remove imports later.</p>'+button('import-stats','Include these results')+' '+button('close','Cancel','plain'));
+  }
   function showTown() {
     const card = postedCard(), poster = townPoster();
     const parkStatus = poster ? 'Your poster says ' + poster.day + ' at ' + bake.timeOf(poster) + '.'
       : 'Help Rose make a bake sale poster.';
-    show('Town square', '<p>Choose a game. You can switch anytime and come back to your chat.</p>' +
+    show('Town square', button('stats','Learning dashboard','link')+'<p>Choose a game. You can switch anytime and come back to your chat.</p>' +
       '<div class="town-map"><div class="landmarks"><img src="art/town.jpg" alt="">' +
       (card ? '<canvas class="map-card" aria-hidden="true"></canvas>' : '') +
       (poster ? '<canvas class="map-print" width="1200" height="1500" aria-hidden="true"></canvas>' : '') +
@@ -379,7 +457,7 @@
     const hintAction = story === bake ? button('bake-hint','Get a hint','plain') : button('hint-from-help','Show an editable example','plain');
     const download = window.PromptvilleOffline ? '<p class="small">You’re playing the offline copy.</p>' : '<a class="button" href="Promptville.html" download>Save offline copy</a>';
     show('Help & hints', '<p>' + html(story.helpText) + '</p>' +
-      hintAction + '<div class="row">' + button('new',story.replayLabel,'plain') +
+      button('stats','Learning dashboard','plain')+' '+hintAction + '<div class="row">' + button('new',story.replayLabel,'plain') +
       button('reset','Reset progress','plain') + '</div>' + download + '<p class="small">' +
       (storage ? 'Your chats stay in this browser.' : 'Progress lasts for this visit only.') + ' Listen uses an installed voice.</p>');
   }
@@ -431,6 +509,8 @@
     clearTimeout(timer); $('#status').textContent = '';
     if (story === bake && /^(?:please )?undo(?: (?:that|it|the last change|last change))?[.!? ]*$/i.test(q)) return undoPoster(q);
     const result = story.answer(q, c.turns.at(-1)?.result.state, c.attached);
+    const data=learning();
+    L.record(data.local,data.pool,c,result); data.local.rev++;
     if (story === bake && result.state.poster) db.parkPoster = result.state.poster;
     c.turns.push({ q, attached: c.attached, result }); c.draft = ''; c.attached = false;
     hint = false; save(); box.blur(); setTyping(false); paint('reply');
@@ -462,7 +542,7 @@
     const result = stack.length > 1 ? { kind:'undo', text:'Back to the previous poster.', state:{ poster:stack.at(-2) } }
       : {kind:'same', text:'There’s no earlier poster to return to yet.', state:c.turns.at(-1)?.result.state || {}};
     if (result.state.poster) db.parkPoster = result.state.poster;
-    c.turns.push({ q, result }); if (!keepDraft) c.draft = ''; hint = false; save(); box.blur(); setTyping(false); paint('reply');
+    c.coach=null; c.streak=0; c.turns.push({ q, result }); if (!keepDraft) c.draft = ''; hint = false; save(); box.blur(); setTyping(false); paint('reply');
   }
   document.addEventListener('click', e => {
     const b = e.target.closest('[data-action]');
@@ -470,6 +550,31 @@
     const a = b.dataset.action, c = current();
     if (a !== 'listen') stopVoice();
     switch (a) {
+      case 'stats': return stats();
+      case 'snapshot': return shareSnapshot();
+      case 'share-stats': return shareStats();
+      case 'copy-stats': return copy($('#report-link').value);
+      case 'import-stats': {
+        const data=learning();
+        if(incoming && incoming.id!==data.local.id){
+          const old=data.pool.find(x=>x.id===incoming.id);
+          if(!old) data.pool.push(incoming);
+          else if(old.rev<incoming.rev) Object.assign(old,incoming);
+          incoming=null;save();
+        }
+        return stats();
+      }
+      case 'forget-pool': return show('Remove shared results?', '<p>Your own results and chats will stay.</p>'+button('clear-pool','Remove all imported reports')+' '+button('stats','Keep reports','plain'));
+      case 'clear-pool': learning().pool=[]; save(); return stats();
+      case 'rate': {
+        const local=learning().local, counts=local.weeks[c.startedWeek];
+        if(c.rating!=null) counts[2+c.rating]--;
+        c.rating=Number(b.dataset.score); counts[2+c.rating]++;local.rev++;save();
+        const area=b.closest('.rating');
+        area.querySelectorAll('[data-score]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));
+        area.querySelector('[role=status]').textContent='Saved as '+ratings[c.rating]+'. You can change it anytime.';
+        return;
+      }
       case 'reuse': return reusePrompt(c.turns.at(-1).result);
       case 'copy-full': return copy($('#reuse-text').value);
       case 'town': return showTown();
@@ -492,6 +597,7 @@
       case 'copy-request': return copy(c.turns[Number(b.dataset.turn)].q);
       case 'hint-from-help': closePanel();
       // Both hint controls reveal an example only after a player asks.
+      case 'coach-example':
       case 'hint': hint = true; suggestion(); return $('.fill')?.focus();
       case 'fill': {
         if (!box.value.trim()) { c.draft = b.querySelector('span').textContent; box.value = c.draft; save(); }
@@ -514,7 +620,7 @@
       case 'undo-poster': return undoPoster('Undo last change', true);
       case 'save-poster': return window.PromptvillePoster.save(feed.querySelector('.poster canvas'),c.turns.at(-1).result.state.poster)
         .catch(() => announce('Couldn’t save the image. Try Save poster again.'));
-      case 'reset': return show('Reset this game?', '<p>This clears your chats, drafts and text size on this browser.</p><div class="row">' +
+      case 'reset': return show('Reset this game?', '<p>This clears your results, imported reports, chats, drafts and text size on this browser.</p><div class="row">' +
         button('help','Keep my progress','plain') + button('confirm-reset','Clear my progress') + '</div>');
       case 'confirm-reset': {
         db = initial(); switchTo(current(), 'top'); announce('Your game has been reset.'); return;
@@ -530,4 +636,5 @@
   fitViewport();
   paint(current().turns.length ? 'end' : 'top');
   save();
+  window.addEventListener('hashchange',openReport);openReport();
 })();
