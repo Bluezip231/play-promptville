@@ -52,7 +52,7 @@ picture .diner { height:auto; width:min(100%, 550px); margin:auto; aspect-ratio:
 .welcome { margin-top: 3px }
 .intro .small { margin-top: 2px }
 .turn { padding-top: 10px; margin: 2px 0 22px }
-.bubble { width: fit-content; max-width: 88%; margin-left: auto; padding: 13px 17px; border-radius: 21px 21px 4px 21px; background: #e1efe8; white-space: pre-wrap; }
+.bubble, #picnic-prompt { width: fit-content; max-width: 88%; margin-left: auto; padding: 13px 17px; border-radius: 21px 21px 4px 21px; background: #e1efe8; white-space: pre-wrap; }
 .turn-tools { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 2px }
 .turn-tools button { font-size: .82rem }
 .reply { margin: 6px 0 12px }
@@ -273,3 +273,97 @@ footer [data-action="attach"] { font-weight: 700 }
 .measure div {height:12px;background:#ece3ce;border-radius:8px;overflow:hidden;margin-top:5px}
 .measure i {display:block;height:100%;background:#00716a}
 #report-link {display:block;width:100%;height:6rem;margin:.7rem 0;overflow-wrap:anywhere}
+
+#pizza-game { min-height:0; flex:1; display:flex; flex-direction:column }
+#pizza-scroll { overflow:auto; overscroll-behavior:contain; padding:12px clamp(14px,4vw,32px) 24px; flex:1; min-height:0 }
+#pizza-title { margin:0 0 13px; font-size:clamp(1.8rem,5vw,2.45rem) }
+#pizza-game .note { margin:7px 0 14px }
+#pizza-game .note::after { content:none }
+#pizza-board {
+  display:flex; align-items:center; justify-content:center; gap:2%; padding:8px 6px 12px;
+  background-color:#ebcda3; background-image:repeating-linear-gradient(0deg,transparent 0 14px,#a9523930 14px 28px),
+    repeating-linear-gradient(90deg,transparent 0 14px,#a9523930 14px 28px);
+  border:1px solid #b98862; border-radius:16px; box-shadow:inset 0 0 0 4px #fff3d76b;
+  margin:0 0 12px;
+}
+#pizza-board figure { margin:0; min-width:0; text-align:center; width:48%; max-width:220px }
+#pizza-board.single figure { width:52%; max-width:184px }
+#pizza-board canvas { display:block; width:100%; height:auto }
+#pizza-board figcaption { display:inline-block; border-radius:5px; padding:2px 7px; background:#fff6df; color:#50382a; font:bold 1rem/1.35 Georgia,serif }
+#pizza-directions {color:#334946; margin:0 0 6px; font-weight:650; line-height:1.25}
+#pizza-table:focus {outline:none}
+#pizza-scroll {overflow-wrap:anywhere}
+#picnic-blanket {
+  display:grid; grid-template-columns:repeat(2, 1fr); justify-items:center; gap:16px;
+  width:min(100%, 260px); margin:10px 0; padding:10px 20px; border:2px solid #965344; border-radius:12px;
+  background-color:#fff0d6;
+  background-image:repeating-linear-gradient(0deg, transparent 0 10px, #bd594250 10px 20px),
+    repeating-linear-gradient(90deg, transparent 0 10px, #bd594250 10px 20px);
+}
+#picnic-blanket[hidden] { display:none }
+#picnic-blanket span {
+  width:39px; aspect-ratio:1; border-radius:50%; border:4px double #47716a;
+  background:#fff9e6; box-shadow:1px 2px 0 #745547;
+}
+#pizza-message { margin-top:12px }
+#pizza-message .speaker img { width:40px;height:40px }
+#pizza-message p { margin:6px 0 10px }
+#pizza-picks,.pizza-actions { display:flex; gap:10px; flex-wrap:wrap; margin-top:12px }
+#pizza-picks button { font:bold 1.5rem/1.2 Georgia,serif; flex:1; border:2px solid #277168 }
+#pizza-form { flex:none; padding:5px 12px max(10px,env(safe-area-inset-bottom)); border-top:1px solid var(--line); background:#fffcf4 }
+#pizza-input { field-sizing:content; max-height:5em; flex:1; width:100%; min-width:0; border:0; resize:none; background:transparent; color:var(--ink); font:inherit; padding:8px 3px }
+.pizza-entry { margin:10px 0; font-weight:700 }
+.pizza-counts { background:#fff2d8;padding:12px 15px;border-radius:12px;margin:12px 0 }
+.pizza-counts p { display:flex;justify-content:space-between;gap:10px }
+
+/* The opening is one scrollable page even at large print and in landscape. */
+.game.welcoming {display:flex}
+.welcoming > :not(.topbar):not(#opening), .welcoming .wordmark, .welcoming [data-action=town] {display:none!important}
+.game.welcoming .topbar {display:flex;justify-content:flex-end;border:0}
+.topbar {background:var(--paper);border-color:#deded2;grid-column:1/-1}
+.topbar button,#listen {background:transparent;border-color:transparent;color:var(--teal)}
+#opening {overflow:auto;flex:1;text-align:center;padding-bottom:max(22px,env(safe-area-inset-bottom));overflow-wrap:anywhere}
+.eyebrow {letter-spacing:.16em;text-transform:uppercase;font-size:.83rem;font-weight:750;color:#95462c}
+#cover h1 {font:bold clamp(2.5rem,13vw,4.6rem)/1 Georgia,serif;letter-spacing:-.055em;color:#104d47;margin:3px 0 20px}
+.panorama {display:block;width:100%;height:clamp(130px,30dvh,320px);object-fit:cover}
+.story-copy {margin:auto;width:min(100%,530px);padding:22px clamp(18px,5vw,32px) 0}
+.story-copy h2 {font-size:1.58rem;color:#164843;text-wrap:balance}
+.story-copy p {margin:12px 0 18px;line-height:1.48}
+.play {width:100%;min-height:58px;font-size:1.1rem;box-shadow:0 4px #073b35;margin:2px 0 12px}
+#opening .music {text-decoration:none}
+#choices button[data-story] {width:100%;text-align:left;justify-content:flex-start;gap:14px;margin-bottom:14px;background:white;border:1px solid #c5cbbd;color:#164843;padding:12px;font-size:1rem;box-shadow:0 3px #e6e6d9}
+#choices img {width:22%;aspect-ratio:1;object-fit:cover;border-radius:10px}
+#choices small {display:block;font-weight:450;margin-top:5px;color:var(--ink);font-size:.92rem}
+#guide .panorama {height:clamp(90px,18dvh,180px)}
+#guide .story-copy {text-align:left;padding-top:0}
+#guide .music {display:flex;margin:auto}
+.sample,.answer {padding:10px 16px;border-radius:18px;max-width:90%;margin-bottom:10px}
+.sample {background:#d9efea;margin-left:auto;border-bottom-right-radius:4px}
+.answer {background:#faebcc;border-bottom-left-radius:4px}
+.sample strong,.answer strong {display:block;font-size:.85rem}
+.town-tools {display:flex;flex-wrap:wrap;gap:8px;border-top:1px solid var(--line);padding-top:15px;margin-top:18px}
+.game .note {background:#fbf1db;border:0;border-radius:14px;box-shadow:none;padding:14px 16px;color:var(--ink)}
+.game .note::before,.game .note::after {display:none}
+.game .note p {font:inherit;line-height:1.45;background:none;margin-top:4px}
+.intro .small {font-size:.84rem;color:#42595a;margin-top:8px}
+.fill {background:#eff6f3;border-color:#acccc3}
+#dock,#pizza-form {background:white;border-color:#dce3dd}
+#dock footer button.link {text-decoration:none}
+.game:has(#pizza-game:not([hidden])) {display:flex}
+@media(max-height:680px){
+ #cover .panorama {height:20dvh}
+ #cover h1 {margin-bottom:10px}
+ .story-copy {padding-top:12px}
+ .story-copy p {margin:8px 0 12px}
+}
+@media(prefers-reduced-motion:no-preference){
+ @keyframes arrive {from{opacity:.3;transform:translateY(6px)}}
+ #opening>div {animation:arrive .32s ease-out}
+}
+#opening [tabindex="-1"]:focus {outline:none}
+.story-copy .sound-tip {font-size:.87rem;color:#455957;margin:6px 0}
+.carry {display:flex;align-items:center;gap:12px;cursor:pointer;min-height:48px;margin:0 0 15px}
+.carry input {flex:none;width:25px;height:25px;accent-color:var(--teal)}
+#guide .play {margin-bottom:20px}
+#guide:has(.carry) .panorama {height:clamp(80px,14dvh,155px)}
+#choices {padding-top:clamp(12px,6vh,60px)}

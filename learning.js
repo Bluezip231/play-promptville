@@ -24,7 +24,9 @@
   function total(reports) { return sum(reports.flatMap(r=>Object.values(r.weeks))); }
   // UCB1 tries each hint before trading off success and uncertainty.
   function choose(counts,s) {
-    const [n,w,m,v]=counts.slice(6+s*5);
+    return chooseHint(counts.slice(6+s*5));
+  }
+  function chooseHint([n,w,m,v]) {
     if(!n || !m) return n ? 1 : 0;
     const score=(tries,wins)=>wins/tries+Math.sqrt(2*Math.log(n+m)/tries);
     return Number(score(m,v)>score(n,w));
@@ -69,9 +71,14 @@
       if(!/^\d{4}-\d\d-\d\d$/.test(d)||!Array.isArray(a)||a.length!==blank().length||!a.every(x=>Number.isInteger(x)&&x>=0&&x<=1000000)||a[1]>a[0]) throw Error();
       for(let i=6;i<30;i+=5) if(a[i+1]>a[i]||a[i+3]>a[i+2]) throw Error();
     }
-    return {v:1,id:r.id,rev:r.rev,weeks:r.weeks};
+    const clean={v:1,id:r.id,rev:r.rev,weeks:r.weeks};
+    if(r.homework!==undefined){
+      if(!Array.isArray(r.homework)||r.homework.length!==4||!r.homework.every(n=>Number.isSafeInteger(n)&&n>=0&&n<=1e9))throw Error('Invalid homework totals');
+      clean.homework=r.homework;
+    }
+    return clean;
   }
-  const api={stages,tips,row,week,sum,total,choose,record,parse,blank};
+  const api={stages,tips,row,week,sum,total,choose,chooseHint,record,parse,blank};
   if(typeof module!=='undefined'&&module.exports) module.exports=api;
   else window.PVLearn=api;
 })();

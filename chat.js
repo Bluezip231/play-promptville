@@ -201,7 +201,7 @@
         if(['person','day','place'].some(k=>clean(last.card[k])!==clean(birthday.goal[k])))
           exampleText='Make it for Biscuit on Saturday at 3 PM at Rose’s Diner.';
       }
-      el.innerHTML = '<p class="guidance">Type your own request or tap the example. Then tap Send.</p><button type="button" class="fill" data-action="fill"><span>' +
+      el.innerHTML = '<p class="guidance">Type your own words or try this</p><button type="button" class="fill" data-action="fill"><span>' +
         html(exampleText) + '</span><b>Fill in</b></button>';
     } else {
       el.innerHTML = button('hint', 'Show an example', 'link');
@@ -229,7 +229,7 @@
     if(!c.turns.length && db.chats.some(x=>x.reached && storyFor(x)===story))
       $('.welcome').textContent=baking ? 'Try a new challenge. Ask for a poster, then change two things in one message. Help is still available.' : 'Try a new challenge. Can you give me every party detail in one message? You can still ask for an example.';
     box.placeholder = c.turns.length ? 'Reply or ask for a change…' : baking ? 'Ask for a poster…' : 'Ask for an invitation…';
-    $('.intro > .small').textContent = 'This is a pretend AI chat. Your chat stays here. You can share practice totals under Games.';
+    $('.intro > .small').textContent = 'Practice chat · Your words stay on this device.';
     feed.setAttribute('aria-label', story.chatLabel);
     document.documentElement.classList.toggle('large', Boolean(db.large));
     $('#size').setAttribute('aria-pressed', String(Boolean(db.large)));
@@ -242,7 +242,7 @@
     if (canvas) window.PromptvillePoster.draw(canvas,c.turns.at(-1).result.state.poster)
       .catch(() => announce('The poster picture could not open. Try reopening the game.'));
     $('#attachment').hidden = !c.attached;
-    $('[data-action="attach"]').hidden = baking;
+
     box.value = c.draft;
     suggestion();
     fit();
@@ -268,6 +268,7 @@
     $('#listen').textContent = 'Listen';
   }
   function listen() {
+    silence();
     if (utterance) { stopVoice(); return; }
     const synth = window.speechSynthesis;
     const voices = synth?.getVoices()?.filter(v => v.localService && /^en\b/i.test(v.lang));
@@ -276,7 +277,7 @@
       return;
     }
     const last = current().turns.at(-1)?.result;
-    const speech = new SpeechSynthesisUtterance([story.note, last?.text, last?.card && summary(last.card), last?.state.poster && bake.describe(last.state.poster), current().draft].filter(Boolean).join(' '));
+    const speech = new SpeechSynthesisUtterance(!opening.hidden ? opening.innerText : !pizza.hidden ? window.PVPizzaView.listening() : [story.note, last?.text, last?.card && summary(last.card), last?.state.poster && bake.describe(last.state.poster), current().draft].filter(Boolean).join(' '));
     speech.voice = voices[0]; speech.lang = voices[0].lang; speech.rate = .92;
     speech.onend = () => { if (utterance === speech) stopVoice(); };
     speech.onerror = () => { if (utterance === speech) { stopVoice(); announce('The device couldn’t play that voice.'); } };
@@ -394,11 +395,20 @@
     return '<div class="measure"><strong>'+html(label)+'</strong><span>'+(rate?(n?percent(w,n)+' · '+w+' of '+n:'No attempts yet'):w)+'</span><div aria-hidden="true"><i style="width:'+(n?100*w/n:0)+'%"></i></div></div>';
   }
   let incoming=null;
+  function syncHomework(){
+    const r=learning().local, counts=[...window.PVPizzaView.counts(false),...window.PVPizzaView.counts(true)];
+    if(JSON.stringify(r.homework)!==JSON.stringify(counts)){r.homework=counts;r.rev++;save();}
+  }
+  const homework=reports=>[0,1,2,3].map(i=>reports.reduce((n,r)=>n+(r.homework?.[i]||0),0));
   function stats(snapshot=null){
+    syncHomework();
     const {local,pool}=learning(), reports=snapshot?[snapshot]:[local,...pool], a=L.total(reports);
     const dates=[...new Set(reports.flatMap(r=>Object.keys(r.weeks)))].sort();
     const stalls=L.stages.map((label,i)=>[label,a[5+i*5]]).sort((x,y)=>y[1]-x[1]);
     show('Learning dashboard','<section class="report"><p>'+ (snapshot?'Shared snapshot. These totals are separate from your own results.':pool.length?'This browser and '+pool.length+' imported reports.':'This browser only. Other phones can share a report with you.')+'</p>'+
+      (['Pizza fractions','Picnic prompt challenges'].map((title,index)=>
+        '<section class="pizza-counts"><h3>'+title+'</h3>'+
+        homework(reports).slice(index*2,index*2+2).map((n,i)=>'<p>'+['Completed with help','Completed without help'][i]+' <strong>'+html(n)+'</strong></p>').join('')+'</section>').join(''))+
       '<div class="score">'+(a[0]?percent(a[1],a[0]):'Ready to play')+'</div><p>'+a[1]+' of '+a[0]+' practice chats reached the goal. Replays count separately.</p>'+
       '<p class="small">Match Rose’s invitation or make and revise her poster with the correct day and time.</p>'+
       '<h3>Success by starting week</h3>'+(dates.map(d=>{const x=L.sum(reports.map(r=>r.weeks[d]).filter(Boolean));return x[0]?bar(d,x[1],x[0]):'';}).join('')||'Play a story to start your chart.')+
@@ -412,18 +422,64 @@
       (snapshot?button('stats','See my own dashboard'):button('share-stats','Share my results')+' '+button('snapshot','Share dashboard snapshot','plain')+' '+(pool.length?button('forget-pool','Manage imported reports','plain'):''))+'</section>');
   }
   function shareStats(){
+    syncHomework();
     const local=learning().local;
     const url='https://bluezip231.github.io/play-promptville/#report='+btoa(JSON.stringify(local));
-    show('Share my results','<p>Anyone with this link can see your weekly counts, ratings and a random browser code that lets them update your report. It leaves out chats and imported reports. Nothing is sent until you share the link.</p><label>Report link<textarea id="report-link" readonly>'+html(url)+'</textarea></label>'+button('copy-stats','Copy report link')+' '+button('stats','Back','plain'));
+    show('Share my results','<p>Anyone with this link can see your weekly counts, homework totals, ratings and a random browser code that lets them update your report. It leaves out chats and imported reports. Nothing is sent until you share the link.</p><label>Report link<textarea id="report-link" readonly>'+html(url)+'</textarea></label>'+button('copy-stats','Copy report link')+' '+button('stats','Back','plain'));
   }
   function shareSnapshot(){
+    syncHomework();
     const {local,pool}=learning(), weeks={};
     for(const r of [local,...pool]) for(const [d,a] of Object.entries(r.weeks))
       weeks[d]=L.sum([weeks[d]||L.blank(),a]);
-    const url='https://bluezip231.github.io/play-promptville/#snapshot='+btoa(JSON.stringify({v:1,id:'0'.repeat(24),rev:0,weeks}));
-    show('Share dashboard snapshot','<p>This read-only link includes combined weekly counts and ratings, including imported results. Anyone with it can view this snapshot. Chats and browser codes stay private. Share a fresh link when results change.</p><label>Snapshot link<textarea id="report-link" readonly>'+html(url)+'</textarea></label>'+button('copy-stats','Copy snapshot link')+' '+button('stats','Back','plain'));
+    const url='https://bluezip231.github.io/play-promptville/#snapshot='+btoa(JSON.stringify({v:1,id:'0'.repeat(24),rev:0,weeks,homework:homework([local,...pool])}));
+    show('Share dashboard snapshot','<p>This read-only link includes combined weekly counts, homework totals and ratings, including imported results. Anyone with it can view this snapshot. Chats and browser codes stay private. Share a fresh link when results change.</p><label>Snapshot link<textarea id="report-link" readonly>'+html(url)+'</textarea></label>'+button('copy-stats','Copy snapshot link')+' '+button('stats','Back','plain'));
   }
+  const pizza = $('#pizza-game');
+  function pizzaRoute(active) {
+    for (const el of [feed, dock]) el.hidden=active;
+    if (active) {closePanel(); stopVoice(); window.PVPizzaView.open();}
+    else if (!pizza.hidden) {window.PVPizzaView.close(); paint();}
+  }
+  const opening=$('#opening');
+  let playing=false;
+  function musicLabels(){
+    const cover=!$('#cover').hidden;
+    $('#sound').textContent=cover?(db.quiet?'♫ Music off':'♫ Music on'):(playing?'Stop music':'Play tune');
+    $('#sound').style.marginRight='auto';
+    $('.sound-tip').textContent=db.quiet?'You’ll play in silence.':'A short tune plays during the intro.';
+  }
+  function silence(){TownMusic.stop();playing=false;musicLabels();}
+  function music(){
+    playing=true;musicLabels();
+    TownMusic.play(silence).catch(()=>{silence();announce('Music is unavailable. You can keep playing.');});
+  }
+  function scene(stage){
+    closePanel();stopVoice();if(!stage||stage==="cover")silence();
+    opening.hidden=!stage;
+    $('.game').classList.toggle('welcoming',!!stage);
+    $('#cover').hidden=stage!=='cover';$('#guide').hidden=stage!=='guide';
+    $('#choices').hidden=stage!=='choices';opening.scrollTop=0;$('#sound').hidden=!stage;musicLabels();
+    if(stage){
+      document.title='Welcome to Promptville';
+      $('#'+stage+' [tabindex]').focus({preventScroll:true});
+
+    }else{
+      paint(current().turns.length?'end':'top');
+      if(!pizza.hidden)document.title='Pizza fractions · Promptville';
+      (pizza.hidden?feed:$('#pizza-title')).focus({preventScroll:true});
+    }
+  }
+  window.addEventListener('pagehide',silence);
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)silence();});
   function openReport(){
+    if(!opening.hidden)scene(null);
+    pizzaRoute(location.hash==='#fractions');
+    if(location.hash==='#welcome'){
+      history.replaceState(null,'',location.pathname+location.search);
+      return scene('cover');
+    }
+    if(location.hash==='#fractions') return;
     if(location.hash.startsWith('#snapshot=')){
       try{return stats(L.parse(location.hash.slice(10)));}
       catch{return show('Couldn’t read this snapshot','Ask for a fresh link.');}
@@ -441,15 +497,19 @@
     const card = postedCard(), poster = townPoster();
     const parkStatus = poster ? 'Your poster says ' + poster.day + ' at ' + bake.timeOf(poster) + '.'
       : 'Help Rose make a bake sale poster.';
-    show('Town square', button('stats','Learning dashboard','link')+'<p>Choose a game. You can switch anytime and come back to your chat.</p>' +
+    show('Town square', '<p>Pick a story to practice.</p>' +
       '<div class="town-map"><div class="landmarks"><img src="art/town.jpg" alt="">' +
       (card ? '<canvas class="map-card" aria-hidden="true"></canvas>' : '') +
       (poster ? '<canvas class="map-print" width="1200" height="1500" aria-hidden="true"></canvas>' : '') +
       '</div><button data-action="town-birthday"><span>Rose’s Diner</span><small>Birthday invitation</small></button>' +
       '<button data-action="town-challenge"><span>Town Park</span><small>Bake sale poster</small></button></div>' +
+      '<a href="#fractions" class="button pizza-entry" data-action="town-pizza">Pizza fractions</a>' +
+      (window.PromptvilleOffline ? '' : ' <a href="Pizza-fractions.html" download>Save pizza game offline</a>') +
       '<p>' + html(card ? birthday.townDone : birthday.townWaiting) + '</p>' +
       (card ? button('door','See it on the door','plain') : '') + '<p>' + html(parkStatus) + '</p>' +
-      (poster ? button('flyer','See your poster','plain') : ''));
+      (poster ? button('flyer','See your poster','plain') : '') +
+      '<div class="town-tools">'+button('new','New chat','plain')+button('history','History','plain')+
+      button('replay-opening','Replay intro','link')+button('stats','Learning dashboard','link')+button('share-stats','Share my results','link')+'</div>');
     if (card) drawCard(panel.querySelector('.map-card'),card);
     if (poster) window.PromptvillePoster.draw(panel.querySelector('.map-print'),poster).catch(() => announce('Couldn’t open the poster.'));
   }
@@ -489,6 +549,10 @@
     }
   }
   function switchTo(chat, where) {
+    if (!pizza.hidden) {
+      history.replaceState(null,'',location.pathname+location.search);
+      pizzaRoute(false);
+    }
     closePanel(); stopVoice(); db.active = chat.id; hint = false; save();
     box.blur(); setTyping(false); paint(where);
     if (where === 'top') feed.focus({ preventScroll:true });
@@ -550,6 +614,50 @@
     const a = b.dataset.action, c = current();
     if (a !== 'listen') stopVoice();
     switch (a) {
+      case 'replay-opening':return scene('cover');
+      case 'enter':scene('choices');if(!db.quiet)music();return;
+      case 'back-stories':return scene('choices');
+      case 'pick':{
+        const id=b.dataset.story;
+        const [title,goal,question,answer,tip,start]={
+          invite:['Biscuit’s birthday','Rose needs a party invitation.','Make a birthday invitation.','Who’s the party for?','Use Rose’s note to answer. If anything looks wrong, ask Haven to fix it before you hang up the invitation.','Help Rose'],
+          poster:['The bake sale','Rose needs a poster people can read across the park.','Make a blue bake sale poster.','Here’s a first draft.','Try asking “Make the words bigger.” You can change one thing without starting over.','Make a poster'],
+          pizza:['Pizza fractions','Help explain a tricky fraction.','Show me with pizza.','Let’s compare two slices.','Ask for a picture, then use it to decide which share is bigger. You can always ask for a hint.','Try pizza fractions']
+        }[id];
+        $('#guide img').src=$('[data-action="pick"][data-story="'+id+'"] img').src;
+        if(id==='invite')$('#guide img').src=$('.intro picture img').src;
+        $('#guide h2').textContent=title;
+        $('#guide h2 + p').textContent=goal+' Practice with Haven, a pretend AI. Your message is called a prompt.';
+        $('.sample').lastChild.textContent=question;
+        $('.answer').lastChild.textContent=answer;
+        $('.answer + p').textContent=tip;
+        $('#guide .play').textContent=start+'  →';
+        $('#guide').dataset.story=id;$('#carry').checked=false;
+        return scene('guide');
+      }
+      case 'music':
+        db.quiet=!$('#cover').hidden?!db.quiet:playing;save();
+        return $('#cover').hidden&&!db.quiet?music():silence();
+      case 'begin':{
+        db.introduced=true;save();scene(null);
+        const id=$('#guide').dataset.story;
+        if(id==='pizza'){
+          history.replaceState(null,'',location.pathname+location.search+'#fractions');
+          pizzaRoute(true);
+        }else if(id==='poster')showChallenge();
+        else switchTo(dinerChat()||current(),'top');
+        if($('#carry').checked){
+          const field=id==='pizza'?$('#pizza-input'):box;
+          if(field.value.trim() || (id==='pizza'?$('#pizza-example').hidden:current().turns.length)){
+            announce('Your previous work is still here. We kept it as you left it.');
+          }else{
+            field.value=$('.sample').lastChild.textContent;
+            field.dispatchEvent(new Event('input',{bubbles:true}));
+            field.scrollIntoView({block:'nearest'});
+          }
+        }
+        return;
+      }
       case 'stats': return stats();
       case 'snapshot': return shareSnapshot();
       case 'share-stats': return shareStats();
@@ -577,9 +685,10 @@
       }
       case 'reuse': return reusePrompt(c.turns.at(-1).result);
       case 'copy-full': return copy($('#reuse-text').value);
+      case 'town-pizza': e.preventDefault(); if(location.hash==='#fractions') pizzaRoute(true); else location.hash='fractions'; return;
       case 'town': return showTown();
       case 'listen': return listen();
-      case 'size': db.large = !db.large; save(); return paint();
+      case 'size': db.large = !db.large; save(); paint(); if(!pizza.hidden) document.title='Pizza fractions · Promptville'; return;
       case 'note': return showNote();
       case 'attach': return showNote();
       case 'add-note': c.attached = true; save(); closePanel(); paint(); return box.focus();
@@ -623,7 +732,7 @@
       case 'reset': return show('Reset this game?', '<p>This clears your results, imported reports, chats, drafts and text size on this browser.</p><div class="row">' +
         button('help','Keep my progress','plain') + button('confirm-reset','Clear my progress') + '</div>');
       case 'confirm-reset': {
-        db = initial(); switchTo(current(), 'top'); announce('Your game has been reset.'); return;
+        window.PVPizzaView.reset(); db = initial(); db.introduced=true; switchTo(current(), 'top'); announce('Your game has been reset.'); return;
       }
     }
   });
@@ -637,4 +746,5 @@
   paint(current().turns.length ? 'end' : 'top');
   save();
   window.addEventListener('hashchange',openReport);openReport();
+  if(opening.hidden&&!location.hash&&!panel.open&&!db.introduced&&!db.chats.some(c=>c.turns.length||c.draft))scene('cover');
 })();

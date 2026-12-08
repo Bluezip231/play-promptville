@@ -1,0 +1,162 @@
+(() => {
+  'use strict';
+  const F=window.PVPizza;
+  const $=s=>document.querySelector(s);
+  const key='promptville.pizza.v1';
+  let data=F.initial();
+  function read(){
+    try {
+      const saved=JSON.parse(localStorage.getItem(key));
+      if(saved?.round && F.questions[saved.round.index] && Array.isArray(saved.outcomes) && Array.isArray(saved.counts)) {
+        data={...F.initial(), ...saved};
+        const r=data.round;
+        if (r.phase==='picnic' && r.lastPrompt && !r.hint && r.drawing===undefined) {
+          const result=F.picnicResponse(r.lastPrompt);
+          Object.assign(r,{reply:result.reply, feedback:result.feedback, drawing:!!result.drawing});
+        }
+      }
+    } catch { /* Play in memory when storage is unavailable. */ }
+  }
+  function save(){
+    try {localStorage.setItem(key,JSON.stringify(data));}
+    catch {$('#pizza-storage').hidden=false;}
+  }
+  read();
+  const root=$('#pizza-game'), field=$('#pizza-input'), reply=$('#pizza-reply');
+  const section=$('#pizza-scroll'), board=$('#pizza-board'), message=$('#pizza-message');
+  const tau=Math.PI*2;
+  function disk(ctx,x,y,r,fill,stroke,width=1){
+    ctx.beginPath();ctx.arc(x,y,r,0,tau);ctx.fillStyle=fill;ctx.fill();
+    if(stroke){ctx.lineWidth=width;ctx.strokeStyle=stroke;ctx.stroke();}
+  }
+  function plate(n,d,cuts){
+    const figure=document.createElement('figure'), canvas=document.createElement('canvas');
+    canvas.width=360;canvas.height=340;canvas.setAttribute('aria-hidden','true');
+    const ctx=canvas.getContext('2d');ctx.translate(180,165);
+    disk(ctx,2,6,148,'#9e7152');
+    disk(ctx,0,0,148,'#f8eed3','#214e4b',4);
+    disk(ctx,0,0,137,'#fff8e4','#698b78',2.8);
+    disk(ctx,0,0,119,'#eee2c3','#987e55',2);
+    // Tiny stippled marks give the board and baked crust a printed texture.
+    let seed=937;
+    function rand(){seed=seed*16807%2147483647;return seed/2147483647;}
+    ctx.save();ctx.beginPath();ctx.moveTo(0,0);ctx.arc(0,0,120,-Math.PI/2,-Math.PI/2+tau*n/d);ctx.closePath();ctx.clip();
+    disk(ctx,0,0,119,'#d8974c','#673f2a',3);
+    disk(ctx,0,0,107,'#c95b38','#a45a31',3);
+    disk(ctx,0,0,101,'#ffd379');
+    for(let i=0;i<1050;i++){
+      const a=rand()*tau, r=Math.sqrt(rand())*119;
+      disk(ctx,r*Math.cos(a),r*Math.sin(a),rand()*1.7+.4,i%3?'#8344293d':'#ffecc088');
+    }
+    for(const [x,y] of [[-30,-72],[44,-64],[78,-12],[54,53],[-8,77],[-67,40],[-69,-23],[0,-10]]){
+      disk(ctx,x,y,13,'#b6432f','#803b27',2);
+      disk(ctx,x-4,y-4,2,'#db8b5b');disk(ctx,x+3,y+5,2.2,'#e99e6c');
+      ctx.save();ctx.translate(x+12,y+15);ctx.rotate(x*.12);
+      ctx.beginPath();ctx.ellipse(0,0,7,2.8,0,0,tau);ctx.fillStyle='#58724b';ctx.fill();ctx.restore();
+    }
+    ctx.restore();
+    for(let i=0;cuts>1 && i<cuts;i++){
+      const a=tau*i/cuts-Math.PI/2;
+      ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(Math.cos(a)*119,Math.sin(a)*119);
+      ctx.strokeStyle='#70563e';ctx.lineWidth=cuts>16?1.8:2.8;ctx.stroke();
+    }
+    const caption=document.createElement('figcaption');
+    caption.textContent=n===d?'One whole pizza':n+'/'+d+' of a pizza';
+    figure.append(canvas,caption);
+    figure.setAttribute('aria-label',caption.textContent+', cut into '+cuts+' equal '+(cuts===1?'piece':'pieces'));
+    return figure;
+  }
+  const observer=new IntersectionObserver(entries=>{
+    const r=data.round;
+    if(!root.hidden && (r.phase==='practice'||r.phase==='picnic') && r.hint && !r.hint.seen && entries.some(e=>e.isIntersecting && e.intersectionRatio>=0.5)){
+      r.hint.seen=true;r.helped=true;save();
+    }
+  },{root:section,threshold:0.5});
+  function render(scroll=false){
+    observer.disconnect();
+    const r=data.round, q=F.questions[r.index], lesson=r.phase==='lesson', done=r.phase==='done';
+    const picnic=r.phase==='picnic', practice=r.phase==='practice';
+    const showingHint = r.hint && r.reply===(picnic?F.picnicHints:F.hints(q))[r.hint.arm];
+    $('#pizza-note').textContent=picnic?'I put two plates on one side of my blanket and two plates on the opposite side. I need one cup for each plate. How many cups should I pack?':lesson?F.original:'Which is the larger share of a same-size pizza?';
+    $('#pizza-who').textContent=picnic?'Mia asks':lesson?'Your grandkid asks':'Your turn';
+    $('#pizza-title').textContent=picnic?'Mia’s picnic':lesson?'Pizza fractions':done?'Problem solved':'Try one yourself';
+    $('#pizza-directions').textContent=picnic ? 'Ask Haven to give Mia a clue. Leave the number of cups for her to figure out.' : lesson
+      ? (r.pieces ? 'Count the colored slices.' : 'Ask Haven to draw a share of this pizza.')
+      : 'Count the colored slices. Which share is larger?';
+    $('#pizza-directions').hidden=done || (practice && showingHint) || (picnic && !!r.feedback);
+    board.replaceChildren();
+    if(lesson) {
+      const pair=r.pieces?r.pair:[[1,1]];
+      for(const [n,d] of pair) board.append(plate(n,d,r.cut||d));
+    }
+    if(r.phase==='practice') {
+      const cuts = q.example==='eight' ? 8 : 10;
+      for(const choice of q.choices) {
+        const [n,d]=choice.split('/').map(Number);
+        board.append(plate(n,d,cuts));
+      }
+    }
+    board.hidden=done||picnic;
+    board.classList.toggle('single',board.childElementCount===1);
+    const picks=$('#pizza-picks');picks.replaceChildren();picks.hidden=!practice;
+    if(practice) for(const choice of q.choices){
+      const b=document.createElement('button');b.type='button';b.className='plain';b.textContent=choice;b.onclick=()=>send(choice);picks.append(b);
+    }
+    $('#pizza-next').hidden=!lesson || !r.pieces;
+    $('#pizza-hint').hidden=lesson||done;
+    $('#picnic-prompt').textContent=picnic?r.lastPrompt:'';
+    $('#picnic-prompt').hidden=!picnic || !r.lastPrompt;
+    $('#picnic-feedback').textContent=picnic?r.feedback:'';
+    $('#picnic-feedback').hidden=!picnic || !r.feedback;
+    $('#picnic-start').hidden=!done && !(picnic && r.picnicComplete);
+    $('#picnic-start').textContent=done?'Help Mia pack a picnic':'Try the picnic again';
+    $('#picnic-revise').hidden=!picnic || !r.lastPrompt;
+    $('#pizza-replay').hidden=!done && !picnic;
+    $('#pizza-replay').textContent=picnic?'Play pizza again':'Play again';
+    $('#pizza-progress').hidden=!done && !(picnic && r.picnicComplete);
+    $('#pizza-form').hidden=done;
+    $('#pizza-example').hidden=!lesson || !!r.pieces;
+    field.setAttribute('aria-label',picnic?'Your prompt for Practice Haven':'Message about pizza');
+    field.placeholder=picnic?'Ask Haven…':lesson?'Ask about pizza…':'Your pick…';
+    field.value=r.draft;
+    $('#pizza-send').disabled=!field.value.trim();
+    $('#picnic-blanket').hidden=!(picnic && r.drawing);
+    reply.textContent=r.reply;
+    message.hidden=!r.reply;
+    if(showingHint && !r.hint.seen) observer.observe(reply);
+    if(scroll && r.phase==='practice' && !r.reply) {
+      $('#pizza-table').focus({preventScroll:true});
+      $('#pizza-table').scrollIntoView({block:'start'});
+    } else if(scroll && r.reply) {
+      message.scrollIntoView({block:'start'});
+    } else if(scroll) section.scrollTop=0;
+  }
+  function send(words){
+    if(!words.trim())return;
+    F.submit(data,words.trim());data.round.draft='';save();field.blur();render(true);
+  }
+  $('#pizza-form').onsubmit=e=>{e.preventDefault();send(field.value);};
+  field.oninput=()=>{data.round.draft=field.value;$('#pizza-send').disabled=!field.value.trim();save();};
+  field.onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing && e.keyCode!==229){e.preventDefault();send(field.value);}};
+  $('#pizza-example').onclick=()=>{if(!field.value){field.value='Show me with pizza.';field.oninput();}field.focus();};
+  $('#pizza-next').onclick=()=>{
+    Object.assign(data.round,{phase:'practice',draft:'',reply:'',hint:null,helped:false});save();render(true);
+  };
+  $('#pizza-hint').onclick=()=>{F.askHint(data);save();render(true);};
+  $('#picnic-start').onclick=()=>{
+    F.startPicnic(data);save();render(true);$('#pizza-title').focus();
+  };
+  $('#picnic-revise').onclick=()=>{
+    if(!field.value) field.value=data.round.lastPrompt;
+    field.oninput();field.focus();field.setSelectionRange(field.value.length,field.value.length);
+  };
+  $('#pizza-replay').onclick=()=>{data.round=F.newRound((data.round.index+1)%F.questions.length);save();render(true);$('#pizza-title').focus();};
+  window.addEventListener('storage',e=>{if(e.key===key){data=F.initial();read();if(!root.hidden)render();}});
+  window.PVPizzaView={
+    open(){read();root.hidden=false;render();document.title='Pizza fractions · Promptville';},
+    close(){observer.disconnect();root.hidden=true;},
+    reset(){data=F.initial();save();},
+    counts(picnic=false){read();return picnic?data.picnicCounts:data.counts;},
+    listening(){return [$('#pizza-who').textContent,$('#pizza-note').textContent,board.hidden?$('#pizza-picks').innerText:board.innerText,reply.textContent,$('#picnic-feedback').textContent].join('. ');}
+  };
+})();

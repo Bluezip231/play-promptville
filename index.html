@@ -5,28 +5,61 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
   <meta name="theme-color" content="#fff1cf">
   <link rel="icon" href="data:,">
-  <title>Biscuit’s birthday · Promptville</title>
+  <title>Promptville · Learn to chat with AI</title>
   <link rel="stylesheet" href="style.css">
   <script defer src="clock.js"></script>
   <script defer src="birthday.js"></script>
   <script defer src="bakesale.js"></script>
   <script defer src="poster.js"></script>
   <script defer src="learning.js"></script>
+  <script defer src="fractions.js"></script>
+  <script defer src="pizza-view.js"></script>
+  <script defer src="overture.js"></script>
   <script defer src="chat.js"></script>
 </head>
 <body>
-  <main class="game" aria-label="Promptville practice chat">
+  <main class="game" aria-label="Promptville">
     <header class="topbar">
       <button data-action="town" class="plain">Games</button>
       <span class="wordmark">Promptville</span>
+      <button id="sound" class="plain" data-action="music" hidden>Music on</button>
       <button id="size" data-action="size" class="plain" aria-label="Larger text" aria-pressed="false">Aa</button>
       <button id="listen" data-action="listen">Listen</button>
     </header>
-    <nav aria-label="Conversation" class="pinned">
-      <button class="link" data-action="note">Rose’s note</button>
-      <button class="link" data-action="new">New chat</button>
-      <button class="link" data-action="history">History</button>
-    </nav>
+    <section id="opening" hidden aria-label="Welcome to Promptville">
+      <div id="cover">
+        <p class="eyebrow">Welcome to</p>
+        <h1 tabindex="-1">Promptville</h1>
+        <img class="panorama" src="art/town.jpg" alt="The diner and market in Promptville">
+        <div class="story-copy">
+          <h2>A little town needs your help</h2>
+          <p>Practice talking to AI in your own words. Help a neighbor make an invitation, design a poster, or explain homework.</p>
+          <button class="play" data-action="enter">Choose a story &nbsp; →</button>
+          <p class="sound-tip">A short tune plays when you choose a story. You can turn it off above.</p>
+        </div>
+      </div>
+      <div id="choices" hidden class="story-copy">
+        <h2 tabindex="-1">What would you like to learn?</h2>
+        <p>Pick any story. You can switch under Games.</p>
+        <button data-action="pick" data-story="invite"><img src="art/party.jpg" alt=""><span>Give AI the right details<small>Make a birthday invitation · Start here if you’re new</small></span></button>
+        <button data-action="pick" data-story="poster"><img src="art/stall.jpg" alt=""><span>Ask AI for changes<small>Design a bake sale poster</small></span></button>
+        <button data-action="pick" data-story="pizza"><img src="art/helping.jpg" alt=""><span>Get homework help<small>Explain fractions with pizza</small></span></button>
+
+      </div>
+      <div id="guide" hidden>
+        <img class="panorama" src="art/roses.jpg" alt="">
+        <div class="story-copy">
+          <button class="link" data-action="back-stories">← Other stories</button>
+          <h2 tabindex="-1">Biscuit’s birthday</h2>
+          <p>Rose needs a party invitation. You’ll chat with Haven, a pretend AI. What you type is called a <strong>prompt</strong>.</p>
+          <div class="sample"><strong>Example prompt</strong>Make a birthday invitation.</div>
+          <div class="answer"><strong>Haven</strong>Who’s the party for?</div>
+          <p>Use Rose’s note to answer. If the invitation looks wrong, tell Haven what to fix before you hang it up.</p>
+          <label class="carry"><input type="checkbox" id="carry"> Start with this example. I can edit it before I tap Send.</label>
+          <button class="play" data-action="begin">Help Rose &nbsp; →</button>
+        </div>
+      </div>
+    </section>
     <section id="feed" aria-label="Birthday conversation" tabindex="-1">
       <header class="intro">
         <picture><img class="diner" src="art/roses.jpg" width="1000" height="400" alt="Biscuit wears a party hat beside Rose’s Diner in the town square."></picture>
@@ -50,8 +83,44 @@
         <textarea id="message" rows="1" maxlength="1500" aria-label="Message Haven" placeholder="Message Haven…"></textarea>
         <button id="send" type="submit" disabled>Send ↑</button>
       </div>
-      <footer><button type="button" data-action="help" class="link">Help &amp; hints</button><button type="button" data-action="attach" class="link">Attach Rose’s note</button></footer>
+      <footer><button type="button" data-action="help" class="link">Help &amp; hints</button><button type="button" data-action="note" class="link">Rose’s note</button></footer>
     </form>
+    <section id="pizza-game" hidden aria-label="Pizza fractions">
+      <div id="pizza-scroll">
+        <h1 id="pizza-title" tabindex="-1">Pizza fractions</h1>
+        <blockquote class="note"><strong id="pizza-who"></strong><p id="pizza-note"></p></blockquote>
+        <p id="picnic-prompt" hidden></p>
+        <div id="pizza-message" hidden>
+          <div class="speaker"><img src="art/helping.jpg" width="46" height="46" alt="">Practice Haven</div>
+          <p id="pizza-reply" role="status"></p>
+          <div id="picnic-blanket" role="img" aria-label="Picnic blanket with two plates along the top and two along the opposite edge." hidden>
+            <span></span><span></span><span></span><span></span>
+          </div>
+          <p id="picnic-feedback" class="takeaway" hidden></p>
+        </div>
+        <div id="pizza-table" tabindex="-1">
+          <p id="pizza-directions"></p>
+          <div id="pizza-board" aria-label="Pizza table"></div>
+          <div id="pizza-picks" aria-label="Choose the larger fraction"></div>
+        </div>
+        <div class="pizza-actions">
+          <button id="pizza-next" hidden>Try a different problem</button>
+          <button id="picnic-revise" hidden>Revise my prompt</button>
+          <button id="pizza-hint" class="link" hidden>Give me a hint</button>
+          <button id="picnic-start" class="plain" hidden>Help Mia pack a picnic</button>
+          <button id="pizza-replay" hidden>Play again</button>
+          <button id="pizza-progress" class="plain" data-action="stats" hidden>Learning dashboard</button>
+        </div>
+        <p id="pizza-storage" class="small" hidden>Progress lasts for this visit. Device storage is unavailable.</p>
+      </div>
+      <form id="pizza-form">
+        <button type="button" id="pizza-example" class="link">Fill in “Show me with pizza”</button>
+        <div class="composer">
+          <textarea id="pizza-input" rows="1" maxlength="1500" aria-label="Message about pizza"></textarea>
+          <button id="pizza-send" type="submit" disabled>Send ↑</button>
+        </div>
+      </form>
+    </section>
     <noscript>This practice chat needs JavaScript to play.</noscript>
   </main>
   <dialog id="panel" aria-labelledby="panel-title">
