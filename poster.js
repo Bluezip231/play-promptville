@@ -30,7 +30,7 @@
       ctx.strokeStyle=ink; ctx.lineWidth=weight;
       ctx.strokeRect(pad,pad,W-2*pad,H-2*pad);
     }
-    line('R O S E ’ S   D I N E R',132,'bold 52px Arial',teal);
+    line('Rose’s Diner',132,'bold 91px Georgia',teal,620);
     for (const x of [100,892]) rect(x,128,208,4,ink);
     line('Bake Sale',307,'italic bold '+[182,222,264][size]+'px Georgia',ink,1070);
     const scale=Math.min(1080/pic.width,542/pic.height);

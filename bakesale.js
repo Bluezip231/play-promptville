@@ -6,7 +6,7 @@
   };
   const {readTime, days, applyReschedule} = typeof module !== 'undefined' && module.exports ? require('./clock.js') : window.PromptvilleClock;
   const defaults = { color: 'red', cupcakes: false, size: 1, day: 'Saturday', time: '10 AM' };
-  const note = 'Please make a poster for our bake sale on Saturday at 10 AM in the park. You get to pick how it looks!';
+  const note = 'Please put Rose’s Diner on the poster for our bake sale on Saturday at 10 AM in the park. You get to pick how it looks!';
   const image = { pie: 'art/pie.jpg', cupcakes: 'art/treats.jpg' };
   const timeOf = p => p.time || defaults.time;
   const describe = p => 'Rose’s Bake Sale. ' + p.day + ' at ' + timeOf(p) + ' in the park. ' + p.color +

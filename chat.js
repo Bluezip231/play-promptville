@@ -184,10 +184,16 @@
     }
     if(latest && r.card && /3 AM/i.test(r.card.time))
       ending='<p class="aside-line"><strong>Biscuit</strong> Three in the morning? I’ll still be asleep! Can you check Rose’s note?</p>'+ending;
+    // Keep story clues separate from Haven's reply. The player decides what to share.
+    let reminder='';
+    if(latest && story!==bake && r.kind==='clarify'){
+      if(r.state.ask==='person')reminder='<aside class="aside-line"><strong>From Rose’s note</strong>It’s <b>Biscuit’s</b> birthday. Type Biscuit below or tap to put the name in your reply.<br>'+button('fill-biscuit','Use Biscuit','plain')+'</aside>';
+      else if(['details','day','time','place','period'].includes(r.state.ask))reminder='<aside class="aside-line"><strong>From Rose’s note</strong>Saturday at <b>3 PM</b> at <b>Rose’s Diner</b>.</aside>';
+    }
     const [tip,rating]=latest && current().startedWeek ? feedback(current()) : ['',''];
     return '<article class="turn' + (story === bake && latest && r.state.poster ? ' has-poster' : '') + '"><div class="bubble">' + html(turn.q) + (turn.attached ? '<div class="small">Sent with this message · ' + html(story.noteTitle) + '</div>' : '') +
       '</div><div class="turn-tools">' + button('edit', 'Edit a copy', 'link', actions) + button('copy-request','Copy request','link',actions) +
-      '</div>' + who.outerHTML + '<p class="reply">' + html(r.text) + '</p>' + (r.card ? invitation(r) : '') + tip + ending + (current().reached ? rating : '') + '</article>';
+      '</div>' + who.outerHTML + '<p class="reply">' + html(r.text) + '</p>' + reminder + (r.card ? invitation(r) : '') + tip + ending + (current().reached ? rating : '') + '</article>';
   }
   function fit() {
     dock.classList.toggle('drafting',!!box.value.trim());
@@ -529,7 +535,18 @@
   }
   document.addEventListener('story-sound',e=>{if(!db.quiet&&effectsOn()&&!utterance)GameScore.cue(e.detail);});
   document.addEventListener('game-reaction',e=>{stopVoice();react(e.detail.kind,e.detail.target,e.detail.win);});
+  function watch(id){
+    closePanel();
+    if(id!=='picnic')return $('[data-action="pick"][data-story="'+id+'"]').click();
+    $('#guide').dataset.story=id;
+    $('#guide h2').textContent='Mia’s picnic';
+    $('#conversation').hidden=false;$('#mission').hidden=true;$('#first-move').hidden=true;
+    $('#conversation').innerHTML=Storybook.markup(id)+button('skip-scene','Skip to practice','link');
+    scene('guide');Storybook.start($('#conversation .theatre'));
+  }
+  document.addEventListener('picnic-movie',()=>watch('picnic'));
   document.addEventListener('story-ready',()=>{
+    if($('#guide').dataset.story==='picnic'){scene(null);return;}
     Storybook.cancel();
     $('#conversation').hidden=true;$('#mission').hidden=false;$('#first-move').hidden=false;
     opening.scrollTop=0;$('#guide h2').focus({preventScroll:true});
@@ -562,6 +579,10 @@
   function openReport(){
     if(!opening.hidden)scene(null);
     pizzaRoute(location.hash==='#fractions');
+    if(location.hash==='#movie'){
+      history.replaceState(null,'',location.pathname+location.search);
+      return watch('invite');
+    }
     if(location.hash==='#welcome'){
       history.replaceState(null,'',location.pathname+location.search);
       return scene('cover');
@@ -593,7 +614,7 @@
       (card ? '<p>'+html(birthday.townDone)+'</p>'+button('door','See it on the door','plain') : '') +
       (poster ? '<p>'+html(parkStatus)+'</p>'+button('flyer','See your poster','plain') : '') +
       '<div class="town-tools">'+button('new','New chat','plain')+button('history','History','plain')+
-      button('replay-opening','Replay intro','link')+button('stats','Learning dashboard','link')+button('share-stats','Share my results','link')+'</div>'+
+      button('replay-opening','Watch the story movies','link')+button('stats','Learning dashboard','link')+button('share-stats','Share my results','link')+'</div>'+
       (window.PromptvilleOffline?'':'<a class="offline-link" href="Pizza-fractions.html" download>Save pizza game offline</a>'));
     if (card) drawCard(panel.querySelector('.map-card'),card);
     if (poster) window.PromptvillePoster.draw(panel.querySelector('.map-print'),poster).catch(() => announce('Couldn’t open the poster.'));
@@ -747,6 +768,13 @@
       case 'audio-options':return soundOptions();
       case 'effects':db.effects=!effectsOn();save();GameScore.stop();startBed();if(db.effects)GameScore.cue('idea');return soundOptions();
       case 'background':db.background=!db.background;save();GameScore.stop();startBed();return soundOptions();
+      case 'fill-biscuit':{
+        if(!box.value.trim())box.value='Biscuit';
+        else if(!/\bbiscuit\b/i.test(box.value))box.value=box.value.trimEnd()+' Biscuit';
+        box.dispatchEvent(new Event('input',{bubbles:true}));box.focus();return;
+      }
+      case 'watch-current':return watch(pizza.hidden?(story===bake?'poster':'invite'):(window.PVPizzaView.picnic()?'picnic':'pizza'));
+      case 'watch-birthday':watch('invite');if(!db.quiet)music();return;
       case 'watch-again':
         $('#conversation').hidden=false;$('#mission').hidden=true;$('#first-move').hidden=true;
         Storybook.start($('#conversation .theatre'));opening.scrollTop=0;return;
@@ -760,8 +788,8 @@
       case 'pick':{
         const id=b.dataset.story;
         const [title,goal,question,tip]={
-          invite:['Biscuit’s birthday','Help Rose make an invitation. Check it against her note before you hang it on the diner door.','Make a birthday invitation.','Haven will ask who the party is for. Answer in the same chat.'],
-          poster:['The bake sale','Help Rose make a poster people can read from across the park.','Make a blue bake sale poster.','When the poster appears, try asking for bigger letters.'],
+          invite:['Biscuit’s birthday','Help Rose make an invitation. Check it against her note before you hang it on the diner door.','Make a birthday invitation.','When Haven asks whose birthday it is, tell it Biscuit.'],
+          poster:['The bake sale','Rose’s Diner is holding a bake sale. Help Rose make a poster people can read from across the park.','Make a blue bake sale poster.','When the poster appears, try asking for bigger letters.'],
           pizza:['Pizza fractions','Help your grandkid compare fractions. Ask for a picture so you can work it out together.','Show me with pizza.','Look at the slices together. Which share is bigger?']
         }[id];
         $('#guide img').src=id==='invite'?$('.intro picture img').src:b.querySelector('img').src;
@@ -775,12 +803,12 @@
         $('#guide .play').hidden=resume;
         $('#guide .own').textContent=resume?'Continue my story →':'Write my own instead';
         $('#guide .own').classList.toggle('resume',resume);
-        $('#conversation').hidden=resume;$('#mission').hidden=!resume;$('#first-move').hidden=!resume;
-        $('#watch-again').hidden=!resume;
+        $('#conversation').hidden=false;$('#mission').hidden=true;$('#first-move').hidden=true;
+        $('#watch-again').hidden=false;
         $('#conversation').innerHTML=Storybook.markup(id)+button('skip-scene','Skip to practice','link');
-        if(!resume)Storybook.start($('#conversation .theatre'));
+
         $('#guide').dataset.story=id;
-        return scene('guide');
+        scene('guide');Storybook.start($('#conversation .theatre'));return;
       }
       case 'music':
         db.quiet=!$('#cover').hidden?!db.quiet:playing;save();

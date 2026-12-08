@@ -38,6 +38,14 @@ window.Storybook=(()=>{
       ['Mia','I can see it now! Can I try giving you a clue this time, Grandma?'],
       ['Rose','You’re the teacher now. Let’s take that trick along to our picnic.']
     ],
+    picnic:[
+      ['Mia','Grandma, I’m packing our first picnic all by myself! I’ve set out the plates, but how many cups should I bring?'],
+      ['Rose','I see two plates on each side of the blanket. Everyone needs a drink. Would you like a little clue?'],
+      ['Mia','Yes, but I want to count them myself. What should we ask Haven for?'],
+      ['Rose','If Haven tells us the number, Mia misses the fun of figuring it out. What else could help?'],
+      ['Mia','A hint! Ask Haven to give me one without saying the number.'],
+      ['Tell Mia the answer','Give Mia a clue',1]
+    ],
     picnicEnd:[
       ['Mia','One cup for every plate! You gave me just enough of a clue to work it out.'],
       ['Rose','And now we can sit down together. I brought the heart-shaped cookies.']
@@ -69,11 +77,11 @@ window.Storybook=(()=>{
       '<div class="line" tabindex="-1" aria-live="polite" aria-atomic="true"></div><div class="responses"></div></section>';
   }
   let timer,film,auto=false;
-  function cancel(){clearTimeout(timer);auto=false;film=null;}
+  function cancel(){film?.querySelector("video")?.pause();clearTimeout(timer);auto=false;film=null;}
   function pause(){
     clearTimeout(timer);auto=false;
     if(!film)return;
-    film.classList.add('paused-film');
+    film.querySelector('video')?.pause();film.classList.add('paused-film');
     controls(film);
   }
   function controls(el){
@@ -81,7 +89,7 @@ window.Storybook=(()=>{
     const play=el.querySelector('.film-play');
     play.hidden=n>=2;
     play.textContent=auto?'Pause':'Play scene';
-    el.querySelector('.frame-count').textContent=n<2?'Scene '+(n+1)+' of 3':n===4?'Ready to help':'Your turn';
+    el.querySelector('.frame-count').textContent=n<2?'Movie · '+(n+1)+' of 2':n===4?'Ready to help':'Your turn';
   }
   function schedule(el){
     clearTimeout(timer);
@@ -90,11 +98,19 @@ window.Storybook=(()=>{
     controls(el);
     if(!auto)return;
     const duration=Math.max(5500,scripts[el.dataset.scene][n][1].split(/\s+/).length*470);
-    timer=setTimeout(()=>{
+    const video=el.querySelector('video');
+    const advance=()=>{
       if(film!==el||!el.isConnected||!el.getClientRects().length||document.hidden)return;
       line(el,n+1);
       document.dispatchEvent(new CustomEvent('story-sound',{detail:'talk'}));
-    },duration);
+    };
+    if(!video||video.error){timer=setTimeout(advance,duration);return;}
+    video.onended=()=>{if(auto&&film===el&&video.isConnected)advance();};
+    video.play().catch(()=>{
+      if(!auto||film!==el||!video.isConnected)return;
+      if(video.error){video.remove();schedule(el);}
+      else pause();
+    });
   }
   function start(el){
     cancel();film=el;
@@ -116,7 +132,8 @@ window.Storybook=(()=>{
   document.addEventListener('visibilitychange',()=>{if(document.hidden)pause();});
   function prop(id,n){
     if(id==='invite'&&(n===2||n===3))return '<img class="night-cut" alt="Three guests in pajamas carrying a birthday cake" src="'+window.PromptvilleStory.art.night+'">';
-    if(id==='poster')return '<div class="prop sign"><b>Bake sale</b><span class="'+(n===4?'readable':'tiny')+'">Saturday<br>10 AM</span></div>';
+    if(id==='picnic')return '<svg class="prop" viewBox="0 0 104 104"><rect x="2" y="2" width="100" height="100" rx="9" fill="#df4932"/><path d="M15 3v98M52 3v98M89 3v98M3 15h98M3 52h98M3 89h98" stroke="#fff4c1" stroke-width="9" opacity=".55"/>'+[26,78].flatMap(x=>[26,78].map(y=>'<circle cx="'+x+'" cy="'+y+'" r="19" fill="#fff6dc" stroke="#18675b" stroke-width="3"/>')).join('')+'</svg>';
+    if(id==='poster')return '<div class="prop sign"><b>Rose’s Diner<br>Bake sale</b><span class="'+(n===4?'readable':'tiny')+'">Saturday<br>10 AM</span></div>';
     if(id==='pizza')return '<svg class="prop" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="47" fill="#ffc652" stroke="#733e24" stroke-width="5"/><path d="M50 50V5A45 45 0 0 1 95 50Z" fill="#fff1ce"/><path d="M5 50h90M50 5v90" stroke="#733e24" stroke-width="3"/><g fill="#bd3522"><circle cx="32" cy="30" r="8"/><circle cx="30" cy="67" r="8"/><circle cx="69" cy="68" r="8"/></g></svg>';
     if(id==='invite'||id==='birthdayEnd')return '<svg class="prop cake" viewBox="0 0 100 110" aria-hidden="true"><g stroke="#173e39" stroke-width="3"><path fill="#ffb626" d="M50 5q-19 23 0 24 15-1 0-24"/><path fill="#df4432" d="M46 29h8v25h-8z"/><rect x="12" y="49" width="76" height="47" rx="6" fill="#ffc550"/><path fill="#fff6dc" d="M12 70V51Q50 39 88 51v19q-10 13-19 0-10 13-19 0-10 13-19 0-10 13-19 0Z"/><path d="M12 83h76" stroke="#ce3828" stroke-width="6"/><path d="M5 98h90"/></g></svg>';
     return '';
@@ -125,6 +142,17 @@ window.Storybook=(()=>{
     const id=el.dataset.scene, script=scripts[id], [who,words]=script[n], quiz=script.length===6;
     el.dataset.line=n;
     const stage=el.querySelector('.stage');
+    const old=stage.querySelector('video');
+    if(old){old.pause();old.remove();}
+    if(quiz&&n<2){
+      const video=document.createElement('video');
+      video.muted=true;video.playsInline=true;video.preload='auto';
+      video.setAttribute('playsinline','');video.setAttribute('muted','');
+      video.onloadedmetadata=()=>{if(!auto&&n===0&&video.currentTime===0)video.currentTime=1.5;};
+      video.onerror=()=>{if(video.isConnected){video.remove();if(film===el)schedule(el);}};
+      video.src=window.PromptvilleMovies?.[id+n]||id+n+'.mp4';
+      stage.append(video);
+    }
     stage.querySelector('.scenery')?.remove();
     stage.insertAdjacentHTML('beforeend','<div class="scenery">'+prop(id,n)+'</div>');
     el.querySelectorAll('.actor').forEach(a=>a.classList.toggle('speaking',a.classList.contains(who)));
@@ -135,7 +163,7 @@ window.Storybook=(()=>{
       const b=document.createElement('button');b.type='button';b.textContent=label;
       if(plain)b.className='plain';
       b.onclick=()=>{
-        if(quiz){auto=false;el.classList.remove('paused-film');}
+        if(quiz){auto=auto&&next===1;el.classList.remove('paused-film');}
         if(next==='start'){document.dispatchEvent(new Event('story-ready'));return;}
         line(el,next,true);
         document.dispatchEvent(new CustomEvent('story-sound',{detail:next===4?'idea':next===3?'think':'talk'}));

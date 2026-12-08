@@ -6,24 +6,25 @@
   <meta name="theme-color" content="#fff1cf">
   <link rel="icon" href="data:,">
   <title>Promptville · Learn to chat with AI</title>
-  <link rel="stylesheet" href="style.css">
-  <script defer src="clock.js"></script>
-  <script defer src="birthday.js"></script>
-  <script defer src="bakesale.js"></script>
-  <script defer src="poster.js"></script>
-  <script defer src="learning.js"></script>
-  <script defer src="fractions.js"></script>
-  <script defer src="pizza-view.js"></script>
-  <script defer src="overture.js"></script>
-  <script defer src="storybook.js"></script>
-  <script defer src="score.js"></script>
-  <script defer src="chat.js"></script>
+  <link rel="stylesheet" href="style.css?v=movies4">
+  <script defer src="clock.js?v=movies4"></script>
+  <script defer src="birthday.js?v=movies4"></script>
+  <script defer src="bakesale.js?v=movies4"></script>
+  <script defer src="poster.js?v=movies4"></script>
+  <script defer src="learning.js?v=movies4"></script>
+  <script defer src="fractions.js?v=movies4"></script>
+  <script defer src="pizza-view.js?v=movies4"></script>
+  <script defer src="overture.js?v=movies4"></script>
+  <script defer src="storybook.js?v=movies4"></script>
+  <script defer src="score.js?v=movies4"></script>
+  <script defer src="chat.js?v=movies4"></script>
 </head>
 <body>
   <noscript><style>.game{display:none!important}body{background:white;padding:20px}</style>This practice chat needs JavaScript to play.</noscript>
   <main class="game welcoming" aria-label="Promptville">
     <header class="topbar">
       <button data-action="town" class="plain">Games</button>
+      <button class="plain movie-link" data-action="watch-current">▶ Movie</button>
       <span class="wordmark">Promptville</span>
       <button id="sound" class="plain" data-action="music" hidden>Music on</button>
       <button id="size" data-action="size" class="plain" aria-label="Larger text" aria-pressed="false">Aa</button>
@@ -87,13 +88,14 @@
         <div class="story-copy">
           <h2>Learn to chat with AI</h2>
           <p>Help your neighbors by asking for something, checking the answer, and telling AI what to change.</p>
-          <button class="play" data-action="enter">Play &nbsp; →</button>
+          <button class="play" data-action="enter">Choose a game →</button>
+          <button class="plain movie-start" data-action="watch-birthday">▶ Watch Biscuit’s birthday</button>
           <p class="sound-tip">A short tune plays when you choose a story. You can turn it off above.</p>
         </div>
       </div>
       <div id="choices" hidden class="story-copy">
         <h2 tabindex="-1">What would you like to learn?</h2>
-        <p>Pick a story. You can switch anytime.</p>
+        <p>Each game starts with a short movie. Watch for clues, then help your neighbors.</p>
         <button data-action="pick" data-story="invite"><img src="art/party.jpg" alt=""><span><em>Good first story</em>Give AI the right details<small>Make a birthday invitation</small></span></button>
         <button data-action="pick" data-story="poster"><img src="art/stall.jpg" alt=""><span>Ask AI for changes<small>Design a bake sale poster</small></span></button>
         <button data-action="pick" data-story="pizza"><img src="art/helping.jpg" alt=""><span>Ask for an explanation<small>Help with homework using pizza</small></span></button>

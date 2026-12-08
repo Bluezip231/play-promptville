@@ -153,7 +153,7 @@
   };
   $('#pizza-hint').onclick=()=>{F.askHint(data);save();render(true);};
   $('#picnic-start').onclick=()=>{
-    F.startPicnic(data);save();render(true);$('#pizza-title').focus();
+    F.startPicnic(data);save();render(true);$('#pizza-title').focus();document.dispatchEvent(new Event('picnic-movie'));
   };
   $('#picnic-revise').onclick=()=>{
     if(!field.value) field.value=data.round.lastPrompt;
@@ -162,6 +162,7 @@
   $('#pizza-replay').onclick=()=>{data.round=F.newRound((data.round.index+1)%F.questions.length);save();render(true);$('#pizza-title').focus();};
   window.addEventListener('storage',e=>{if(e.key===key){data=F.initial();read();if(!root.hidden)render();}});
   window.PVPizzaView={
+    picnic(){return data.round.phase==="picnic";},
     started(){read();return !!(data.round.draft||data.round.reply||data.round.phase!=='lesson');},
     open(){read();root.hidden=false;render();document.title='Pizza fractions · Promptville';},
     close(){observer.disconnect();root.hidden=true;},
