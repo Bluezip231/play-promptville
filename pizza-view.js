@@ -21,6 +21,18 @@
     try {localStorage.setItem(key,JSON.stringify(data));}
     catch {$('#pizza-storage').hidden=false;}
   }
+  // Keep one round per game. Older saves have only the active round.
+  function select(picnic){
+    if((data.round.phase==='picnic')===picnic)return;
+    const old=data.round;
+    data.round=data.otherRound||F.newRound(old.index);
+    data.otherRound=old;
+    if(picnic&&data.round.phase!=='picnic')F.startPicnic(data);
+  }
+  function route(picnic){
+    history.replaceState(null,'',location.pathname+location.search+(picnic?'#picnic':'#fractions'));
+    document.title=(picnic?'Mia’s picnic':'Pizza fractions')+' · Promptville';
+  }
   read();
   const root=$('#pizza-game'), field=$('#pizza-input'), reply=$('#pizza-reply');
   const section=$('#pizza-scroll'), board=$('#pizza-board'), message=$('#pizza-message');
@@ -119,7 +131,8 @@
     $('#pizza-replay').textContent=picnic?'Play pizza again':'Play again';
     $('#pizza-progress').hidden=!done && !(picnic && r.picnicComplete);
     $('#pizza-form').hidden=done;
-    $('#pizza-example').hidden=!lesson || !!r.pieces;
+    $('#pizza-example').hidden=!!r.draft?.trim()||(picnic?!!r.lastPrompt:!lesson||!!r.pieces);
+    $('#pizza-example').textContent=picnic?'Show an example request':'Fill in “Show me with pizza”';
     field.setAttribute('aria-label',picnic?'Your prompt for Practice Haven':'Message about pizza');
     field.placeholder=picnic?'Ask Haven…':lesson?'Ask about pizza…':'Your pick…';
     field.value=r.draft;
@@ -145,29 +158,46 @@
     document.dispatchEvent(new CustomEvent('game-reaction',{detail:{kind,target,win}}));
   }
   $('#pizza-form').onsubmit=e=>{e.preventDefault();send(field.value);};
-  field.oninput=()=>{data.round.draft=field.value;$('#pizza-send').disabled=!field.value.trim();save();};
+  field.oninput=()=>{
+    const r=data.round;
+    r.draft=field.value;
+    $('#pizza-send').disabled=!field.value.trim();
+    $('#pizza-example').hidden=!!field.value.trim()||(r.phase==='picnic'?!!r.lastPrompt:r.phase!=='lesson'||!!r.pieces);
+    save();
+  };
   field.onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing && e.keyCode!==229){e.preventDefault();send(field.value);}};
-  $('#pizza-example').onclick=()=>{if(!field.value){field.value='Show me with pizza.';field.oninput();}field.focus();};
+  $('#pizza-example').onclick=()=>{if(!field.value.trim()){field.value=data.round.phase==='picnic'?'Give Mia one clue without telling her how many cups to pack.':'Show me with pizza.';field.oninput();}field.focus();};
   $('#pizza-next').onclick=()=>{
     Object.assign(data.round,{phase:'practice',draft:'',reply:'',hint:null,helped:false});save();render(true);
   };
   $('#pizza-hint').onclick=()=>{F.askHint(data);save();render(true);};
   $('#picnic-start').onclick=()=>{
-    F.startPicnic(data);save();render(true);$('#pizza-title').focus();document.dispatchEvent(new Event('picnic-movie'));
+    const retry=data.round.phase==='picnic';
+    select(true);
+    if(retry||data.round.picnicComplete)F.startPicnic(data);
+    route(true);save();render(true);$('#pizza-title').focus();document.dispatchEvent(new Event('picnic-movie'));
   };
   $('#picnic-revise').onclick=()=>{
     if(!field.value) field.value=data.round.lastPrompt;
     field.oninput();field.focus();field.setSelectionRange(field.value.length,field.value.length);
   };
-  $('#pizza-replay').onclick=()=>{data.round=F.newRound((data.round.index+1)%F.questions.length);save();render(true);$('#pizza-title').focus();};
-  window.addEventListener('storage',e=>{if(e.key===key){data=F.initial();read();if(!root.hidden)render();}});
+  $('#pizza-replay').onclick=()=>{
+    const fromPicnic=data.round.phase==='picnic',index=data.round.index;
+    select(false);
+    if(!fromPicnic||data.round.phase==='done')data.round=F.newRound((index+1)%F.questions.length);
+    route(false);save();render(true);$('#pizza-title').focus();
+  };
+  window.addEventListener('storage',e=>{if(e.key===key){data=F.initial();read();if(!root.hidden){select(location.hash==='#picnic');render();}}});
   window.PVPizzaView={
     picnic(){return data.round.phase==="picnic";},
-    started(){read();return !!(data.round.draft||data.round.reply||data.round.phase!=='lesson');},
-    open(){read();root.hidden=false;render();document.title='Pizza fractions · Promptville';},
+    started(picnic=false){
+      const r=(data.round.phase==='picnic')===picnic?data.round:data.otherRound;
+      return !!r&&!!(r.draft||r.reply||r.phase!=='lesson');
+    },
+    open(){const picnic=location.hash==='#picnic';select(picnic);save();root.hidden=false;render();route(picnic);},
     close(){observer.disconnect();root.hidden=true;},
     reset(){data=F.initial();save();},
-    counts(picnic=false){read();return picnic?data.picnicCounts:data.counts;},
+    counts(picnic=false){return picnic?data.picnicCounts:data.counts;},
     listening(){return [$('#pizza-who').textContent,$('#pizza-note').textContent,board.hidden?$('#pizza-picks').innerText:board.innerText,reply.textContent,$('#picnic-feedback').textContent].join('. ');}
   };
 })();

@@ -32,6 +32,14 @@
     return Number(score(m,v)>score(n,w));
   }
   const norm=x=>String(x||'').toLowerCase().replace(/[^a-z0-9]/g,'');
+  function readablePoster(r){
+    const p=r?.state?.poster;
+    return !!p && !r.state.ask && p.size===2 && p.day==='Saturday' && p.time==='10 AM';
+  }
+  function posterScore(r){
+    const p=r?.state?.poster;
+    return p ? 1+p.size+Number(p.day==='Saturday')+Number(p.time==='10 AM')+Number(!r.state.ask) : 0;
+  }
   function correct(r) {
     return ['biscuit','saturday','3pm','rosesdiner'].map((x,i)=>norm(r?.state.facts?.[['person','day','time','place'][i]])===x).filter(Boolean).length;
   }
@@ -42,9 +50,8 @@
   function record(local,pool,c,r) {
     const bake=c.story==='bake', prev=c.turns.at(-1)?.result, s=stage(bake,prev), counts=row(local);
     if(!c.startedWeek){ c.startedWeek=week(); counts[0]++; }
-    const edited=bake && prev?.state.poster && r.kind==='poster' && JSON.stringify(prev.state.poster)!==JSON.stringify(r.state.poster);
-    const goal=bake ? edited && !r.state.ask && r.state.poster.day==='Saturday' && r.state.poster.time==='10 AM' : r.ready;
-    const progress=bake ? r.kind==='poster' : r.ready || correct(r)>correct(prev) || (s===0 && r.kind==='clarify' && !!r.state.ask);
+    const goal=bake ? readablePoster(r) : r.ready;
+    const progress=bake ? r.kind==='poster' && posterScore(r)>posterScore(prev) : r.ready || correct(r)>correct(prev) || (s===0 && r.kind==='clarify' && !!r.state.ask);
     if(c.coach?.seen && r.kind!=='hint'){
       const i=6+c.coach.s*5+c.coach.arm*2;
       counts[i]++; if(progress) counts[i+1]++;
@@ -78,7 +85,7 @@
     }
     return clean;
   }
-  const api={stages,tips,row,week,sum,total,choose,chooseHint,record,parse,blank};
+  const api={readablePoster,stages,tips,row,week,sum,total,choose,chooseHint,record,parse,blank};
   if(typeof module!=='undefined'&&module.exports) module.exports=api;
   else window.PVLearn=api;
 })();

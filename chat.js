@@ -143,10 +143,7 @@
     return '<figure class="poster"><canvas width="1200" height="1500" role="img" aria-label="' + html(bake.describe(p)) + '"></canvas></figure>' +
       '<div class="row poster-actions">' + button('save-poster','Save poster') + (canUndo ? button('undo-poster','Undo last change','plain') : '') + '</div>';
   }
-  function readablePoster(r){
-    const p=r?.state?.poster;
-    return !!p && !r.state.ask && p.size===2 && p.day==='Saturday' && p.time==='10 AM';
-  }
+  const readablePoster=window.PVLearn.readablePoster;
   function turnMarkup(turn, index, latest, canUndo) {
     const r = turn.result;
     const actions = 'data-turn="' + index + '"';
@@ -441,12 +438,21 @@
     const {local,pool}=learning(), reports=snapshot?[snapshot]:[local,...pool], a=L.total(reports);
     const dates=[...new Set(reports.flatMap(r=>Object.keys(r.weeks)))].sort();
     const stalls=L.stages.map((label,i)=>[label,a[5+i*5]]).sort((x,y)=>y[1]-x[1]);
+    const nextTests=['Can someone start an invitation in their own words?', 'Can they find the party details in Rose’s note?', 'Can they spot and fix a wrong time?', 'Can they ask for a bake sale poster?', 'Can they enlarge the letters while keeping Saturday at 10 AM?'];
+    const top=stalls[0][1], tied=stalls.filter(([,n])=>n===top);
+    let attempts=0, advances=0;
+    L.stages.forEach((_,i)=>{const [n,w,m,v]=a.slice(6+i*5);attempts+=n+m;advances+=w+v;});
+    const insight='<h3>What to test next</h3>'+(top?
+      '<p>Most turns without progress ('+top+(tied.length>1?' each':'')+', including help requests)</p>'+tied.map(([name])=>'<p><strong>'+name+'</strong> · '+nextTests[L.stages.indexOf(name)]+'</p>').join(''):
+      '<p>No sticking points recorded yet. Try a story with a beginner and watch where they pause.</p>')+
+      bar('Progress on the attempt after a hint',advances,attempts)+
+      '<p class="small">Invitation and poster only. These counts include repeat tries. To check learning, ask the player to try a different task without hints.</p>';
     show('Learning dashboard','<section class="report"><p>'+ (snapshot?'Shared snapshot. These totals are separate from your own results.':pool.length?'This browser and '+pool.length+' imported reports.':'This browser only. Other phones can share a report with you.')+'</p>'+
-      (['Pizza fractions','Picnic prompt challenges'].map((title,index)=>
+      insight+(['Pizza fractions','Picnic prompt challenges'].map((title,index)=>
         '<section class="pizza-counts"><h3>'+title+'</h3>'+
         homework(reports).slice(index*2,index*2+2).map((n,i)=>'<p>'+['Completed with help','Completed without help'][i]+' <strong>'+html(n)+'</strong></p>').join('')+'</section>').join(''))+
       '<div class="score">'+(a[0]?percent(a[1],a[0]):'Ready to play')+'</div><p>'+a[1]+' of '+a[0]+' practice chats reached the goal. Replays count separately.</p>'+
-      '<p class="small">Match Rose’s invitation or make and revise her poster with the correct day and time.</p>'+
+      '<p class="small">Match Rose’s invitation or make a large-print poster for Saturday at 10 AM. Older reports may count a color edit as success.</p>'+
       '<h3>Success by starting week</h3>'+(dates.map(d=>{const x=L.sum(reports.map(r=>r.weeks[d]).filter(Boolean));return x[0]?bar(d,x[1],x[0]):'';}).join('')||'Play a story to start your chart.')+
       '<h3>Where people needed help</h3><p>Turns without measured progress, including requests for help.</p>'+stalls.map(([k,v])=>bar(k,v,stalls[0][1],false)).join('')+
       '<h3>Common mix-ups</h3><p>Each draft counts, so a repeated mistake can appear more than once.</p>'+
@@ -454,7 +460,7 @@
       '<h3>Which hints helped?</h3><p>How often did the next attempt move forward? A small sample can be misleading.</p>'+
       L.stages.map((k,i)=>{const [n,w,m,v]=a.slice(6+i*5);return '<details><summary>'+k+' · '+(n+m)+(n+m===1?' attempt':' attempts')+'</summary>'+bar('Question',w,n)+bar('Example',v,m)+'<p>Next hint here would be “'+html(L.tips[i][L.choose(a,i)])+'”</p></details>';}).join('')+
       '<h3>Player ratings</h3>'+ratings.map((k,i)=>bar(k,a[2+i],a[2]+a[3]+a[4],false)).join('')+
-      '<details><summary>How the game learns</summary><p>At each step the game tries a question and an example. It favors whichever more often leads to progress, but still tests the less familiar one. This is a two-choice bandit using UCB1.</p><p>Progress means starting the invitation conversation, adding correct details, matching the invitation, or making or changing a poster. After two steps forward, hints fade. If you get stuck they return. You can always ask for help.</p><p>Ratings tell us how it felt. Only next-attempt results teach the hint picker. These charts cannot prove someone learned the skill. Try a fresh task without help to check.</p></details>'+
+      '<details><summary>How the game learns</summary><p>At each step the game tries a question and an example. It favors whichever more often leads to progress, but still tests the less familiar one. This is a two-choice bandit using UCB1.</p><p>Progress means starting the invitation conversation, adding correct details, matching the invitation, or making a poster or moving closer to large print and the correct schedule. After two steps forward, hints fade. If you get stuck they return. You can always ask for help.</p><p>Ratings tell us how it felt. Only next-attempt results teach the hint picker. These charts cannot prove someone learned the skill. Try a fresh task without help to check.</p></details>'+
       (snapshot?button('stats','See my own dashboard'):button('share-stats','Share my results')+' '+button('snapshot','Share dashboard snapshot','plain')+' '+(pool.length?button('forget-pool','Manage imported reports','plain'):''))+'</section>');
   }
   function shareStats(){
@@ -577,7 +583,10 @@
   }
   document.addEventListener('picnic-movie',()=>watch('picnic'));
   document.addEventListener('story-ready',()=>{
-    if($('#guide').dataset.story==='picnic'){scene(null);return;}
+    if($('#guide').dataset.story==='picnic'){
+      scene(null);history.replaceState(null,'',location.pathname+location.search+'#picnic');
+      pizzaRoute(true);(db.visited||={}).picnic=true;save();$('#pizza-title').focus();return;
+    }
     Storybook.cancel();
     $('#conversation').hidden=true;$('#mission').hidden=false;$('#first-move').hidden=false;
     opening.scrollTop=0;$('#guide h2').focus({preventScroll:true});
@@ -604,7 +613,7 @@
 
     }else{
       paint(current().turns.length?'end':'top');
-      if(!pizza.hidden)document.title='Pizza fractions · Promptville';
+      if(!pizza.hidden)document.title=(window.PVPizzaView.picnic()?'Mia’s picnic':'Pizza fractions')+' · Promptville';
       (pizza.hidden?feed:$('#pizza-title')).focus({preventScroll:true});
     }
   }
@@ -612,7 +621,7 @@
   document.addEventListener('visibilitychange',()=>{if(document.hidden){silence();GameScore.stop();}else startBed();});
   function openReport(){
     if(!opening.hidden)scene(null);
-    pizzaRoute(location.hash==='#fractions');
+    pizzaRoute(['#fractions','#picnic'].includes(location.hash));
     if(location.hash==='#movie'){
       history.replaceState(null,'',location.pathname+location.search);
       return watch('invite');
@@ -621,7 +630,7 @@
       history.replaceState(null,'',location.pathname+location.search);
       return scene('cover');
     }
-    if(location.hash==='#fractions') return;
+    if(['#fractions','#picnic'].includes(location.hash)) return;
     if(location.hash.startsWith('#snapshot=')){
       try{return stats(L.parse(location.hash.slice(10)));}
       catch{return show('Couldn’t read this snapshot','Ask for a fresh link.');}
@@ -645,6 +654,7 @@
       '</div><button data-action="town-birthday"><span>Birthday invitation</span><small>Give details</small></button>' +
       '<button data-action="town-challenge"><span>Bake sale poster</span><small>Ask for changes</small></button></div>' +
       '<a href="#fractions" class="button pizza-entry" data-action="town-pizza">Pizza fractions · Get homework help</a>' +
+      '<a href="#picnic" class="button pizza-entry" data-action="town-picnic">Mia’s picnic · Ask for a hint</a>'+
       (card ? '<p>'+html(birthday.townDone)+'</p>'+button('door','See it on the door','plain') : '') +
       (poster ? '<p>'+html(parkStatus)+'</p>'+button('flyer','See your poster','plain') : '') +
       '<div class="town-tools">'+button('new','New chat','plain')+button('history','History','plain')+
@@ -822,6 +832,7 @@
       case 'back-stories':return scene('choices');
       case 'pick':{
         const id=b.dataset.story;
+        if(id==='picnic')return watch(id);
         const [title,goal,question,tip]={
           invite:['Biscuit’s birthday','Help Rose make an invitation. Check it against her note before you hang it on the diner door.','Make a birthday invitation.','When Haven asks whose birthday it is, tell it Biscuit.'],
           poster:['The bake sale','Rose’s Diner is holding a bake sale. Help Rose make a poster people can read from across the park.','Make a blue bake sale poster.','When the poster appears, try asking for bigger letters.'],
@@ -897,6 +908,10 @@
         Storybook.pause();Practice.open(b.closest('.theatre')?.dataset.scene);musicLabels();return;
       case 'reuse': return reusePrompt(c.turns.at(-1).result);
       case 'copy-full': return copy($('#reuse-text').value);
+      case 'town-picnic':
+        e.preventDefault();
+        if(!db.visited?.picnic&&!window.PVPizzaView.started(true))return watch('picnic');
+        history.replaceState(null,'',location.pathname+location.search+'#picnic');return pizzaRoute(true);
       case 'town-pizza': e.preventDefault(); if(location.hash==='#fractions') pizzaRoute(true); else location.hash='fractions'; return;
       case 'town': return showTown();
       case 'listen': return listen();
@@ -963,6 +978,27 @@
   fitViewport();
   paint(current().turns.length ? 'end' : 'top');
   save();musicLabels();
-  window.addEventListener('hashchange',openReport);openReport();
+  // Only restore this tab's place on refresh. Fresh links still open the requested screen.
+  const restore=performance.getEntriesByType('navigation')[0]?.type==='reload'?history.state?.reading:null;
+  function rememberReading(){
+    let reading=null;
+    if(!opening.hidden){
+      const stage=!$('#cover').hidden?'cover':!$('#choices').hidden?'choices':'guide';
+      reading={stage,id:$('#guide').dataset.story,ready:$('#conversation').hidden,
+        line:Number($('#conversation .theatre')?.dataset.line||0)};
+    }
+    if(!reading&&!history.state?.reading)return;
+    try{history.replaceState({reading},'');}catch{}
+  }
+  window.addEventListener('click',rememberReading);
+  window.addEventListener('hashchange',()=>{openReport();rememberReading();});openReport();
+  if(restore?.stage==='cover'||restore?.stage==='choices')scene(restore.stage);
+  if(restore?.stage==='guide'&&['invite','poster','pizza','picnic'].includes(restore.id)){
+    watch(restore.id);
+    if(restore.ready)document.dispatchEvent(new Event('story-ready'));
+    else if(Number.isInteger(restore.line)&&restore.line>0&&restore.line<5)
+      Storybook.line($('#conversation .theatre'),restore.line);
+  }
   if(opening.hidden&&!location.hash&&!panel.open&&!db.introduced&&!db.chats.some(c=>c.turns.length||c.draft))scene('cover');
+  rememberReading();
 })();
