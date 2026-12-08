@@ -288,7 +288,7 @@
     if (!utterance) return;
     utterance = null;
     window.speechSynthesis?.cancel();
-    $('#listen').textContent = 'Listen';
+    document.querySelectorAll('[data-action=listen]').forEach(b=>b.textContent='Listen');
     startBed();
   }
   function listen() {
@@ -302,15 +302,19 @@
       return;
     }
     const last = current().turns.at(-1)?.result;
-    const speech = new SpeechSynthesisUtterance(!opening.hidden ? opening.innerText : !pizza.hidden ? window.PVPizzaView.listening() : [story.note, last?.text, last?.card && summary(last.card), last?.state.poster && bake.describe(last.state.poster), current().draft].filter(Boolean).join(' '));
+    const scene=[...document.querySelectorAll('.theatre')].find(el=>el.getClientRects().length);
+    const dialogue=scene && [scene.querySelector('.line strong').textContent+' says',
+      ...Array.from(scene.querySelectorAll('.line span'),s=>s.textContent.trim()),
+      ...(scene.querySelectorAll('.responses button').length>1?Array.from(scene.querySelectorAll('.responses button'),b=>b.textContent+'.'):[])].join(' ');
+    const speech = new SpeechSynthesisUtterance(dialogue || (!opening.hidden ? opening.innerText : !pizza.hidden ? window.PVPizzaView.listening() : [story.note, last?.text, last?.card && summary(last.card), last?.state.poster && bake.describe(last.state.poster), current().draft].filter(Boolean).join(' ')));
     speech.voice = voices[0]; speech.lang = voices[0].lang; speech.rate = .92;
     speech.onend = () => { if (utterance === speech) stopVoice(); };
     speech.onerror = () => { if (utterance === speech) { stopVoice(); announce('The device couldn’t play that voice.'); } };
-    GameScore.stop();utterance = speech; $('#listen').textContent = 'Stop'; synth.speak(speech);
+    GameScore.stop();utterance = speech; document.querySelectorAll('[data-action=listen]').forEach(b=>b.textContent='Stop'); synth.speak(speech);
   }
   function closePanel() {
     if (!panel.open) return;
-    panel.close();
+    stopVoice();panel.close();
     $('#panel-body').replaceChildren();
     if (opener?.isConnected) opener.focus({ preventScroll: true });
     else $('#message').focus({ preventScroll: true });
@@ -380,6 +384,7 @@
     drawCard(panel.querySelector('.door-scene canvas'),card);
     if(celebrate){
       panel.querySelector('.door-scene').insertAdjacentHTML('beforebegin',Storybook.markup('birthdayEnd'));
+      panel.querySelector('.theatre').insertAdjacentHTML('beforeend',button('listen','Listen','link'));
       Storybook.line(panel.querySelector('.theatre'));
       react('birthday',panel.querySelector('.theatre'),true);
     }
@@ -577,7 +582,7 @@
     $('#conversation').hidden=true;$('#mission').hidden=false;$('#first-move').hidden=false;
     opening.scrollTop=0;$('#guide h2').focus({preventScroll:true});
   });
-  document.addEventListener('click',e=>{if(e.target.closest('.theatre button'))stopVoice();},true);
+  document.addEventListener('click',e=>{if(e.target.closest('.theatre button:not([data-action=listen])'))stopVoice();},true);
   window.addEventListener('click',startBed);
   window.addEventListener('pageshow',startBed);
   window.addEventListener('hashchange',()=>queueMicrotask(startBed));
@@ -643,7 +648,7 @@
       (card ? '<p>'+html(birthday.townDone)+'</p>'+button('door','See it on the door','plain') : '') +
       (poster ? '<p>'+html(parkStatus)+'</p>'+button('flyer','See your poster','plain') : '') +
       '<div class="town-tools">'+button('new','New chat','plain')+button('history','History','plain')+
-      button('replay-opening','Watch the story movies','link')+button('stats','Learning dashboard','link')+button('share-stats','Share my results','link')+'</div>'+
+      button('practice','Practice again','plain')+button('replay-opening','Watch the story movies','link')+button('stats','Learning dashboard','link')+button('share-stats','Share my results','link')+'</div>'+
       (window.PromptvilleOffline?'':'<a class="offline-link" href="Pizza-fractions.html" download>Save pizza game offline</a>'));
     if (card) drawCard(panel.querySelector('.map-card'),card);
     if (poster) window.PromptvillePoster.draw(panel.querySelector('.map-print'),poster).catch(() => announce('Couldn’t open the poster.'));
@@ -888,12 +893,16 @@
         area.querySelector('[role=status]').textContent='Saved as '+ratings[c.rating]+'. You can change it anytime.';
         return;
       }
+      case 'practice':
+        Storybook.pause();Practice.open(b.closest('.theatre')?.dataset.scene);musicLabels();return;
       case 'reuse': return reusePrompt(c.turns.at(-1).result);
       case 'copy-full': return copy($('#reuse-text').value);
       case 'town-pizza': e.preventDefault(); if(location.hash==='#fractions') pizzaRoute(true); else location.hash='fractions'; return;
       case 'town': return showTown();
       case 'listen': return listen();
-      case 'size': db.large = !db.large; save(); paint(); if(!pizza.hidden) document.title='Pizza fractions · Promptville'; return;
+      case 'size':
+        db.large=!db.large;save();document.documentElement.classList.toggle('large',db.large);
+        $('#size').setAttribute('aria-pressed',String(db.large));fit();return;
       case 'note': return showNote();
       case 'attach': return showNote();
       case 'add-note': c.attached = true; save(); closePanel(); paint(); return box.focus();

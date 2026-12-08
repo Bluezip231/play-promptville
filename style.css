@@ -645,3 +645,19 @@ dialog {overscroll-behavior:contain;scroll-padding-top:78px}
 
 .line.reading span:first-of-type {animation:none}
 .film-controls .voice-toggle {font-weight:700}
+.practice section,.practice .compare,.practice .compare>div {display:grid;gap:14px}
+.practice section>* , .practice .compare>* {min-width:0}
+.practice textarea {width:100%;line-height:1.45;resize:vertical}
+.practice p,.practice h3,.practice blockquote {margin:0}
+.practice .note p{margin-top:6px}
+.practice summary {cursor:pointer;padding:12px 0;color:var(--teal);font-weight:700;text-decoration:underline}
+.practice .example {background:#daeee5;border-radius:16px;padding:15px}
+.practice h3,.practice .compare>div {scroll-margin-top:5.5rem}
+.practice [role=status]:empty {display:none}
+.practice-link {display:block;width:100%;margin:16px auto 6px}
+.practice .note::after {content:none}
+.practice .note p {font:inherit;line-height:1.4;background:none}
+.practice h2 {font-size:1.23rem;line-height:1.2;margin:0 0 18px}
+.practice :is(button,textarea,summary) {scroll-margin-block:82px 12px}
+.practice .panel-head {gap:4px}
+.practice h3,.practice .compare>div {scroll-margin-top:86px}

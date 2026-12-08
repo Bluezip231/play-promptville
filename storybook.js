@@ -19,8 +19,8 @@ window.Storybook=(()=>{
       ['Make the lettering bigger','Add another pie',0]
     ],
     pizza:[
-      ['Mia','Grandma, I picked a quarter because four is bigger than two. Did I just give away the bigger slice?'],
-      ['Rose','Let’s borrow a pizza from the kitchen. See how the pieces come apart?'],
+      ['Mia','Grandma, which is more, three quarters or two thirds? All those numbers are making me hungry.'],
+      ['Rose','Let’s start with quarters. Here’s a pizza cut into four equal slices. Can you point to three of them?'],
       ['Mia','I want to figure it out myself. How could we ask Haven to help me see which share is bigger?'],
       ['Mia','I’d have the answer, but I’d still be stuck tomorrow. Could we ask for a picture instead?'],
       ['Mia','Yes! Draw two pizzas the same size. I’ll compare the slices myself.'],
@@ -213,6 +213,11 @@ window.Storybook=(()=>{
     }else if(quiz&&n===4)add('Try it with Haven →','start');
     else if(n===script.length-1)add('Read again',0,true);
     else add('Next →',n+1);
+    if(!quiz&&!el.querySelector('.practice-link')){
+      const practice=document.createElement('button');practice.className='plain practice-link';
+      practice.dataset.action='practice';practice.textContent='Try this skill on your own';
+      el.append(practice);
+    }
     if(quiz&&film===el)schedule(el);
     if(focus){
       text.focus({preventScroll:true});
