@@ -6,18 +6,19 @@
   <meta name="theme-color" content="#fff1cf">
   <link rel="icon" href="data:,">
   <title>Promptville · Learn to chat with AI</title>
-  <link rel="stylesheet" href="style.css?v=movies4">
-  <script defer src="clock.js?v=movies4"></script>
-  <script defer src="birthday.js?v=movies4"></script>
-  <script defer src="bakesale.js?v=movies4"></script>
-  <script defer src="poster.js?v=movies4"></script>
-  <script defer src="learning.js?v=movies4"></script>
-  <script defer src="fractions.js?v=movies4"></script>
-  <script defer src="pizza-view.js?v=movies4"></script>
-  <script defer src="overture.js?v=movies4"></script>
-  <script defer src="storybook.js?v=movies4"></script>
-  <script defer src="score.js?v=movies4"></script>
-  <script defer src="chat.js?v=movies4"></script>
+  <link rel="stylesheet" href="style.css?v=actors5">
+  <script defer src="clock.js?v=actors5"></script>
+  <script defer src="birthday.js?v=actors5"></script>
+  <script defer src="bakesale.js?v=actors5"></script>
+  <script defer src="poster.js?v=actors5"></script>
+  <script defer src="learning.js?v=actors5"></script>
+  <script defer src="fractions.js?v=actors5"></script>
+  <script defer src="pizza-view.js?v=actors5"></script>
+  <script defer src="overture.js?v=actors5"></script>
+  <script defer src="direct.js?v=actors5"></script>
+  <script defer src="storybook.js?v=actors5"></script>
+  <script defer src="score.js?v=actors5"></script>
+  <script defer src="chat.js?v=actors5"></script>
 </head>
 <body>
   <noscript><style>.game{display:none!important}body{background:white;padding:20px}</style>This practice chat needs JavaScript to play.</noscript>
@@ -26,10 +27,10 @@
       <button data-action="town" class="plain">Games</button>
       <button class="plain movie-link" data-action="watch-current">▶ Movie</button>
       <span class="wordmark">Promptville</span>
-      <button id="sound" class="plain" data-action="music" hidden>Music on</button>
       <button id="size" data-action="size" class="plain" aria-label="Larger text" aria-pressed="false">Aa</button>
       <button id="listen" data-action="listen">Listen</button>
       <button class="plain" id="audio-options" data-action="audio-options">Sound</button>
+      <button id="sound" class="plain music-switch" data-action="music">♫</button>
     </header>
     <section id="opening" aria-label="Welcome to Promptville">
       <div id="cover">
@@ -95,7 +96,7 @@
       </div>
       <div id="choices" hidden class="story-copy">
         <h2 tabindex="-1">What would you like to learn?</h2>
-        <p>Each game starts with a short movie. Watch for clues, then help your neighbors.</p>
+        <p>Each game starts with a short movie. Tap Next when you’re ready. Watch for clues, then help your neighbors.</p>
         <button data-action="pick" data-story="invite"><img src="art/party.jpg" alt=""><span><em>Good first story</em>Give AI the right details<small>Make a birthday invitation</small></span></button>
         <button data-action="pick" data-story="poster"><img src="art/stall.jpg" alt=""><span>Ask AI for changes<small>Design a bake sale poster</small></span></button>
         <button data-action="pick" data-story="pizza"><img src="art/helping.jpg" alt=""><span>Ask for an explanation<small>Help with homework using pizza</small></span></button>
@@ -187,6 +188,7 @@
   <dialog id="panel" aria-labelledby="panel-title">
     <div class="panel-head">
       <h2 id="panel-title"></h2>
+      <button type="button" class="plain music-switch" data-action="music">♫</button>
       <button type="button" class="plain close" aria-label="Close" data-action="close">×</button>
     </div>
     <div id="panel-body"></div>

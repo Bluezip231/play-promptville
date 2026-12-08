@@ -489,28 +489,46 @@
   reduced.addEventListener?.('change',()=>{motionOverride=null;updateMotion();});
   updateMotion();
   let playing=false;
-  function musicLabels(){
-    const cover=!$('#cover').hidden;
-    $('#sound').textContent=cover?(db.quiet?'♫ Music off':'♫ Music on'):(playing?'Stop music':'Play tune');
-    $('#sound').setAttribute('aria-pressed',String(cover?!db.quiet:playing));
-    $('.sound-tip').textContent=db.quiet?'Intro music is off.':'A short tune plays during the intro.';
-  }
-  function silence(){TownMusic.stop();playing=false;musicLabels();}
-  function music(){
-    playing=true;musicLabels();
-    TownMusic.play(silence).catch(()=>{silence();announce('Music is unavailable. You can keep playing.');});
-  }
+  // Preserve a player's earlier explicit mute. New players hear the score after their first tap.
+  if(db.background===undefined)db.background=!db.quiet;
   const effectsOn=()=>db.effects ?? !db.quiet;
+  function musicLabels(){
+    for(const button of document.querySelectorAll('.music-switch')){
+      const on=db.background,label=on?'Mute music':'Turn music on';
+      button.textContent='♫';button.classList.toggle('muted',!on);
+      button.title=label;button.setAttribute('aria-label',label);button.setAttribute('aria-pressed',String(on));
+    }
+    $('.sound-tip').textContent=db.background?'Each story has its own tune. Tap ♫ to mute.':'Music is off. Tap ♫ to turn it on.';
+  }
+  function silence(){TownMusic.stop();playing=false;GameScore.stopMusic();}
   function startBed(){
-    if(db.background && opening.hidden && !document.hidden && !utterance)GameScore.music();
+    if(!db.background||document.hidden||utterance){silence();return;}
+    if(!navigator.userActivation?.hasBeenActive)return;
+    if(!opening.hidden&&$('#guide').hidden){
+      GameScore.stopMusic();
+      if(!playing){playing=true;TownMusic.play(()=>{playing=false;}).catch(()=>{playing=false;});}
+      return;
+    }
+    if(playing){TownMusic.stop();playing=false;}
+    const id=!opening.hidden?$('#guide').dataset.story:!pizza.hidden?
+      (window.PVPizzaView.picnic()?'picnic':'pizza'):current().story==='bake'?'poster':'invite';
+    GameScore.music(id);
+  }
+  function toggleMusic(){
+    db.background=!db.background;save();musicLabels();startBed();
+    if(panel.open&&panel.querySelector('[data-action="background"]'))soundOptions();
   }
   function soundOptions(){
     const toggle=(action,label,on)=>button(action,label+(on?' · On':' · Off'),'plain','aria-pressed="'+on+'"');
     show('Sound and motion','<div class="settings">'+toggle('effects','Game sounds',effectsOn())+
-      toggle('background','Background music',!!db.background)+toggle('motion','Animations',!document.documentElement.classList.contains('still'))+
-      '<p>Music pauses while Listen reads aloud. You can change the opening tune on the welcome screen.</p>'+button('close','Done')+'</div>');
+      toggle('voices','Character voices',Storybook.voices)+toggle('background','Background music',!!db.background)+toggle('motion','Animations',!document.documentElement.classList.contains('still'))+
+      '<p>'+(GameScore.track()?'Now playing '+GameScore.track()+'. ':'')+'Music pauses while Listen reads aloud.</p>'+button('close','Done')+'</div>');
   }
   function react(kind,target,win=false){
+    if(win){
+      const ending=kind==='poster'?feed.querySelector('.scene-posterEnd'):target;
+      if(ending?.matches('.theatre'))Storybook.say(ending);
+    }
     if(effectsOn()&&!document.hidden&&!utterance)GameScore.cue(kind);
     if(!target||!target.animate||reduced.matches||document.documentElement.classList.contains('still'))return;
     target.animate([{scale:'.96',rotate:'-1deg'},{scale:'1.015',rotate:'.5deg'},{scale:'1',rotate:'0deg'}],{duration:440,easing:'ease-out'});
@@ -533,6 +551,14 @@
     }
     setTimeout(()=>burst.remove(),2200);
   }
+  Storybook.voices=db.voices??effectsOn();
+  document.addEventListener('toggle-voices',()=>{
+    db.voices=Storybook.voices=!Storybook.voices;save();Storybook.voiceLabel();
+    if(!db.voices)GameScore.hush();
+  });
+  document.addEventListener('neighbor-speaking',e=>{
+    if(Storybook.voices&&!utterance&&!document.hidden)GameScore.speak(e.detail.who,e.detail.beats);
+  });
   document.addEventListener('story-sound',e=>{if(!db.quiet&&effectsOn()&&!utterance)GameScore.cue(e.detail);});
   document.addEventListener('game-reaction',e=>{stopVoice();react(e.detail.kind,e.detail.target,e.detail.win);});
   function watch(id){
@@ -552,18 +578,21 @@
     opening.scrollTop=0;$('#guide h2').focus({preventScroll:true});
   });
   document.addEventListener('click',e=>{if(e.target.closest('.theatre button'))stopVoice();},true);
-  document.addEventListener('pointerdown',startBed,{passive:true});
+  window.addEventListener('click',startBed);
+  window.addEventListener('pageshow',startBed);
+  window.addEventListener('hashchange',()=>queueMicrotask(startBed));
+  document.addEventListener('pointerdown',e=>{if(!e.target.closest('[data-action=music]'))startBed();},{passive:true});
   document.addEventListener('keydown',startBed);
   function scene(stage){
     document.querySelectorAll(".confetti").forEach(el=>el.remove());
     if(stage!=='guide')Storybook.cancel();
     release();
-    closePanel();stopVoice();if(!stage||stage==="cover")silence();
+    closePanel();stopVoice();
     opening.hidden=!stage;
-    if(stage)GameScore.stop();else startBed();
+
     $('.game').classList.toggle('welcoming',!!stage);
     $('#cover').hidden=stage!=='cover';$('#guide').hidden=stage!=='guide';
-    $('#choices').hidden=stage!=='choices';opening.scrollTop=0;$('#sound').hidden=!stage;musicLabels();
+    $('#choices').hidden=stage!=='choices';opening.scrollTop=0;musicLabels();if(stage)startBed();
     if(stage){
       document.title='Welcome to Promptville';
       $('#'+stage+' [tabindex]').focus({preventScroll:true});
@@ -575,7 +604,7 @@
     }
   }
   window.addEventListener('pagehide',()=>{silence();GameScore.stop();});
-  document.addEventListener('visibilitychange',()=>{if(document.hidden){silence();GameScore.stop();}});
+  document.addEventListener('visibilitychange',()=>{if(document.hidden){silence();GameScore.stop();}else startBed();});
   function openReport(){
     if(!opening.hidden)scene(null);
     pizzaRoute(location.hash==='#fractions');
@@ -766,15 +795,16 @@
     if (a !== 'listen' && a !== 'motion') stopVoice();
     switch (a) {
       case 'audio-options':return soundOptions();
+      case 'voices':document.dispatchEvent(new Event('toggle-voices'));return soundOptions();
       case 'effects':db.effects=!effectsOn();save();GameScore.stop();startBed();if(db.effects)GameScore.cue('idea');return soundOptions();
-      case 'background':db.background=!db.background;save();GameScore.stop();startBed();return soundOptions();
+      case 'background':return toggleMusic();
       case 'fill-biscuit':{
         if(!box.value.trim())box.value='Biscuit';
         else if(!/\bbiscuit\b/i.test(box.value))box.value=box.value.trimEnd()+' Biscuit';
         box.dispatchEvent(new Event('input',{bubbles:true}));box.focus();return;
       }
       case 'watch-current':return watch(pizza.hidden?(story===bake?'poster':'invite'):(window.PVPizzaView.picnic()?'picnic':'pizza'));
-      case 'watch-birthday':watch('invite');if(!db.quiet)music();return;
+      case 'watch-birthday':watch('invite');return;
       case 'watch-again':
         $('#conversation').hidden=false;$('#mission').hidden=true;$('#first-move').hidden=true;
         Storybook.start($('#conversation .theatre'));opening.scrollTop=0;return;
@@ -783,7 +813,7 @@
         motionOverride=$('.village').classList.contains('paused');
         db.pauseTown=!motionOverride;save();updateMotion();if(panel.open)soundOptions();return;
       case 'replay-opening':return scene('cover');
-      case 'enter':scene('choices');if(!db.quiet)music();return;
+      case 'enter':scene('choices');return;
       case 'back-stories':return scene('choices');
       case 'pick':{
         const id=b.dataset.story;
@@ -810,9 +840,7 @@
         $('#guide').dataset.story=id;
         scene('guide');Storybook.start($('#conversation .theatre'));return;
       }
-      case 'music':
-        db.quiet=!$('#cover').hidden?!db.quiet:playing;save();
-        return $('#cover').hidden&&!db.quiet?music():silence();
+      case 'music':return toggleMusic();
       case 'use-example':
       case 'begin':{
         db.introduced=true;save();scene(null);
@@ -910,7 +938,7 @@
       case 'reset': return show('Reset this game?', '<p>This clears your results, imported reports, chats, drafts and text size on this browser.</p><div class="row">' +
         button('help','Keep my progress','plain') + button('confirm-reset','Clear my progress') + '</div>');
       case 'confirm-reset': {
-        GameScore.stop();window.PVPizzaView.reset(); db = initial(); motionOverride=null;updateMotion(); db.introduced=true; switchTo(current(), 'top'); announce('Your game has been reset.'); return;
+        GameScore.stop();window.PVPizzaView.reset(); db = initial(); db.background=true;musicLabels(); Storybook.voices=true; motionOverride=null;updateMotion(); db.introduced=true; switchTo(current(), 'top'); announce('Your game has been reset.'); return;
       }
     }
   });
@@ -925,7 +953,7 @@
   $('.game').classList.remove('welcoming');
   fitViewport();
   paint(current().turns.length ? 'end' : 'top');
-  save();
+  save();musicLabels();
   window.addEventListener('hashchange',openReport);openReport();
   if(opening.hidden&&!location.hash&&!panel.open&&!db.introduced&&!db.chats.some(c=>c.turns.length||c.draft))scene('cover');
 })();

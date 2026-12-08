@@ -1,26 +1,26 @@
 // The actors are articulated drawings. Only the speaker moves their beak.
-// The opening pauses at the decision. Players can take over the pacing at any time.
+// Only a player action can change the line. Video and sound can finish independently.
 window.Storybook=(()=>{
   const scripts={
     invite:[
-      ['Biscuit','Rose, do you think anyone will come? Last year I blew out my candle all by myself.'],
-      ['Rose','This year I’ve baked enough cake for the whole town. Did you tell everyone when to come?'],
-      ['Biscuit','I wrote “Saturday at 3.” Look, my friends are packing their pajamas! What did I leave out?'],
+      ['Biscuit','I saved you the first slice, Rose. Last year nobody came. Does my invitation look right?'],
+      ['Rose','Biscuit! Someone’s already at the window. In pajamas. It’s three in the morning!'],
+      ['Biscuit','Oh, crumbs. I wrote “Saturday at 3.” What did I forget to tell them?'],
       ['Rose','They know it’s Saturday. But there are two 3 o’clocks in a day. Which one needs pajamas?'],
       ['Biscuit','Oh! Three in the afternoon. Can you help Rose make a proper invitation so nobody misses my party?'],
       ['The day of the week','Morning or afternoon',1]
     ],
     poster:[
-      ['Rose','I promised Mia we’d sell her very first batch of cookies. But everyone keeps walking past our stall.'],
-      ['Biscuit','From the bench I can see the picture of the pie. I can’t read a single word underneath it!'],
+      ['Rose','Mia baked these little hearts before sunrise. Nobody’s bought one. Can you read our sign from there?'],
+      ['Biscuit','Hang on, Rose. Even with my magnifying glass I can barely see when the sale starts!'],
       ['Rose','We need people across the park to see when the sale starts. What should we change?'],
       ['Biscuit','Another pie would make me hungry. But I still couldn’t read the time from here!'],
       ['Rose','Bigger letters! Let’s make a poster, then ask Haven to enlarge the words. Keep Saturday at 10 AM.'],
       ['Make the lettering bigger','Add another pie',0]
     ],
     pizza:[
-      ['Mia','Grandma Rose, could you sit with me? I keep getting stuck on my fractions.'],
-      ['Rose','Of course, sweetheart. I used to get stuck too. What if we tried it with something from my kitchen?'],
+      ['Mia','Grandma, I picked a quarter because four is bigger than two. Did I just give away the bigger slice?'],
+      ['Rose','Let’s borrow a pizza from the kitchen. See how the pieces come apart?'],
       ['Mia','I want to figure it out myself. How could we ask Haven to help me see which share is bigger?'],
       ['Mia','I’d have the answer, but I’d still be stuck tomorrow. Could we ask for a picture instead?'],
       ['Mia','Yes! Draw two pizzas the same size. I’ll compare the slices myself.'],
@@ -39,8 +39,8 @@ window.Storybook=(()=>{
       ['Rose','You’re the teacher now. Let’s take that trick along to our picnic.']
     ],
     picnic:[
-      ['Mia','Grandma, I’m packing our first picnic all by myself! I’ve set out the plates, but how many cups should I bring?'],
-      ['Rose','I see two plates on each side of the blanket. Everyone needs a drink. Would you like a little clue?'],
+      ['Mia','Grandma, you sit down for once. I’m hosting today! Plates first. Now… how many cups?'],
+      ['Rose','Here’s my cup, little chef. Two plates on each side and one drink each. Want a hint?'],
       ['Mia','Yes, but I want to count them myself. What should we ask Haven for?'],
       ['Rose','If Haven tells us the number, Mia misses the fun of figuring it out. What else could help?'],
       ['Mia','A hint! Ask Haven to give me one without saying the number.'],
@@ -76,40 +76,52 @@ window.Storybook=(()=>{
       '<div class="stage" aria-hidden="true">'+names.map(n=>'<div class="actor '+n+'">'+actor(n)+'</div>').join('')+'</div>'+
       '<div class="line" tabindex="-1" aria-live="polite" aria-atomic="true"></div><div class="responses"></div></section>';
   }
-  let timer,film,auto=false;
-  function cancel(){film?.querySelector("video")?.pause();clearTimeout(timer);auto=false;film=null;}
+  let film,auto=false;
+  function reveal(){
+    document.querySelectorAll('.line.reading').forEach(x=>x.classList.remove('reading'));
+    GameScore.hush();
+  }
+  function say(el,animate=true){
+    reveal();
+    const text=el.querySelector('.line'), [who,words]=scripts[el.dataset.scene][+el.dataset.line];
+    const beats=[];let at=0;
+    const name=document.createElement('strong');name.textContent=who;
+    const fragment=document.createDocumentFragment();fragment.append(name);
+    for(const word of words.split(' ')){
+      const part=document.createElement('span');part.textContent=word+' ';
+      part.style.setProperty('--delay',at+'s');fragment.append(part);
+      const accent=word.endsWith('?')?5:word.endsWith('!')?3:word.endsWith('.')?-3:0;
+      beats.push({at,accent});
+      if(word.length>6)beats.push({at:at+.101,accent:accent+2});
+      at+=word.length>6?.21:.135;
+      if(/[,.!?…]/.test(word))at+=.14;
+    }
+    text.replaceChildren(fragment);text.onclick=reveal;
+    text.classList.toggle('reading',animate&&!document.documentElement.classList.contains('still'));
+    if(animate)document.dispatchEvent(new CustomEvent('neighbor-speaking',{detail:{who,beats}}));
+  }
+  function cancel(){reveal();film?.querySelector('video')?.pause();auto=false;film=null;}
   function pause(){
-    clearTimeout(timer);auto=false;
+    reveal();auto=false;
     if(!film)return;
-    film.querySelector('video')?.pause();film.classList.add('paused-film');
-    controls(film);
+    film.querySelector('video')?.pause();film.classList.add('paused-film');controls(film);
   }
   function controls(el){
-    const n=Number(el.dataset.line);
-    const play=el.querySelector('.film-play');
-    play.hidden=n>=2;
-    play.textContent=auto?'Pause':'Play scene';
-    el.querySelector('.frame-count').textContent=n<2?'Movie · '+(n+1)+' of 2':n===4?'Ready to help':'Your turn';
+    const play=el.querySelector('.film-play'),video=el.querySelector('video');
+    play.hidden=!video;
+    play.textContent=auto?'Pause':video?.ended?'Replay clip':'Play scene';
   }
   function schedule(el){
-    clearTimeout(timer);
-    const n=Number(el.dataset.line);
-    if(n>=2)auto=false;
     controls(el);
-    if(!auto)return;
-    const duration=Math.max(5500,scripts[el.dataset.scene][n][1].split(/\s+/).length*470);
-    const video=el.querySelector('video');
-    const advance=()=>{
-      if(film!==el||!el.isConnected||!el.getClientRects().length||document.hidden)return;
-      line(el,n+1);
-      document.dispatchEvent(new CustomEvent('story-sound',{detail:'talk'}));
-    };
-    if(!video||video.error){timer=setTimeout(advance,duration);return;}
-    video.onended=()=>{if(auto&&film===el&&video.isConnected)advance();};
-    video.play().catch(()=>{
-      if(!auto||film!==el||!video.isConnected)return;
-      if(video.error){video.remove();schedule(el);}
-      else pause();
+    const v=el.querySelector('video');
+    if(!v||!auto)return;
+    v.onended=()=>{if(film===el&&v.isConnected){auto=false;controls(el);}};
+    v.play().catch(()=>{if(film===el&&v.isConnected)pause();});
+  }
+  function voiceLabel(){
+    document.querySelectorAll('.voice-toggle').forEach(b=>{
+      b.textContent=Storybook.voices?(navigator.userActivation&&!navigator.userActivation.hasBeenActive?'Tap for sound':'Voices on'):'Voices off';
+      b.setAttribute('aria-pressed',String(!!Storybook.voices));
     });
   }
   function start(el){
@@ -117,11 +129,21 @@ window.Storybook=(()=>{
     auto=!matchMedia('(prefers-reduced-motion: reduce)').matches&&!document.documentElement.classList.contains('still');
     el.querySelector('.film-controls')?.remove();el.classList.remove('paused-film');
     const bar=document.createElement('div');bar.className='film-controls';
-    bar.innerHTML='<span class="frame-count"></span><button class="plain film-play"></button><button class="link restart">Replay</button>';
+    bar.innerHTML='<button class="link voice-toggle" type="button"></button><button class="plain film-play"></button><button class="link restart">Replay</button>';
     el.prepend(bar);
+    voiceLabel();
+    bar.querySelector('.voice-toggle').onclick=()=>{
+      const firstTap=bar.querySelector('.voice-toggle').textContent==='Tap for sound';
+      if(!firstTap)document.dispatchEvent(new Event('toggle-voices'));
+      voiceLabel();
+      if(firstTap&&el.querySelector('video')&&!document.documentElement.classList.contains('still')){
+        el.querySelector('video').currentTime=0;auto=true;schedule(el);
+      }
+      if(Storybook.voices)say(el);else reveal();
+    };
     bar.querySelector('.film-play').onclick=()=>{
       if(auto)return pause();
-      film=el;auto=true;el.classList.remove('paused-film');schedule(el);
+      film=el;auto=true;el.classList.remove('paused-film');say(el);schedule(el);
     };
     bar.querySelector('.restart').onclick=()=>{
       film=el;auto=!matchMedia('(prefers-reduced-motion: reduce)').matches&&!document.documentElement.classList.contains('still');
@@ -131,7 +153,7 @@ window.Storybook=(()=>{
   }
   document.addEventListener('visibilitychange',()=>{if(document.hidden)pause();});
   function prop(id,n){
-    if(id==='invite'&&(n===2||n===3))return '<img class="night-cut" alt="Three guests in pajamas carrying a birthday cake" src="'+window.PromptvilleStory.art.night+'">';
+
     if(id==='picnic')return '<svg class="prop" viewBox="0 0 104 104"><rect x="2" y="2" width="100" height="100" rx="9" fill="#df4932"/><path d="M15 3v98M52 3v98M89 3v98M3 15h98M3 52h98M3 89h98" stroke="#fff4c1" stroke-width="9" opacity=".55"/>'+[26,78].flatMap(x=>[26,78].map(y=>'<circle cx="'+x+'" cy="'+y+'" r="19" fill="#fff6dc" stroke="#18675b" stroke-width="3"/>')).join('')+'</svg>';
     if(id==='poster')return '<div class="prop sign"><b>Rose’s Diner<br>Bake sale</b><span class="'+(n===4?'readable':'tiny')+'">Saturday<br>10 AM</span></div>';
     if(id==='pizza')return '<svg class="prop" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="47" fill="#ffc652" stroke="#733e24" stroke-width="5"/><path d="M50 50V5A45 45 0 0 1 95 50Z" fill="#fff1ce"/><path d="M5 50h90M50 5v90" stroke="#733e24" stroke-width="3"/><g fill="#bd3522"><circle cx="32" cy="30" r="8"/><circle cx="30" cy="67" r="8"/><circle cx="69" cy="68" r="8"/></g></svg>';
@@ -142,6 +164,7 @@ window.Storybook=(()=>{
     const id=el.dataset.scene, script=scripts[id], [who,words]=script[n], quiz=script.length===6;
     el.dataset.line=n;
     const stage=el.querySelector('.stage');
+    stage.querySelector('.acting')?.remove();
     const old=stage.querySelector('video');
     if(old){old.pause();old.remove();}
     if(quiz&&n<2){
@@ -150,23 +173,36 @@ window.Storybook=(()=>{
       video.setAttribute('playsinline','');video.setAttribute('muted','');
       video.onloadedmetadata=()=>{if(!auto&&n===0&&video.currentTime===0)video.currentTime=1.5;};
       video.onerror=()=>{if(video.isConnected){video.remove();if(film===el)schedule(el);}};
-      video.src=window.PromptvilleMovies?.[id+n]||id+n+'.mp4';
+      video.src=window.PromptvilleMovies?.[id+n]||id+n+'.mp4?v=actors5';
       stage.append(video);
     }
     stage.querySelector('.scenery')?.remove();
     stage.insertAdjacentHTML('beforeend','<div class="scenery">'+prop(id,n)+'</div>');
     el.querySelectorAll('.actor').forEach(a=>a.classList.toggle('speaking',a.classList.contains(who)));
+    if(!quiz||n>=2){
+      const draw=directScene(stage,id,n),layer=stage.querySelector('.acting'),start=performance.now();
+      const side=stage.children[1].classList.contains(who)?1:0;
+      function frame(now){
+        if(!layer.isConnected)return;
+        const still=document.documentElement.classList.contains('still')||document.hidden;
+        const t=still?4:Math.min(5,Math.max(0,(now-start)/1000));
+        draw(t,side);
+        if(!still&&t<5&&!el.classList.contains('paused-film'))requestAnimationFrame(frame);
+      }
+      frame(start);
+    }
     const text=el.querySelector('.line'),buttons=el.querySelector('.responses');
-    text.innerHTML='<strong>'+who+'</strong>'+words;
+    if(quiz)voiceLabel();
+    say(el,quiz||focus);
     buttons.replaceChildren();
     function add(label,next,plain=false){
       const b=document.createElement('button');b.type='button';b.textContent=label;
       if(plain)b.className='plain';
       b.onclick=()=>{
-        if(quiz){auto=auto&&next===1;el.classList.remove('paused-film');}
+        if(quiz){auto=next===1&&!document.documentElement.classList.contains('still');el.classList.remove('paused-film');}
         if(next==='start'){document.dispatchEvent(new Event('story-ready'));return;}
         line(el,next,true);
-        document.dispatchEvent(new CustomEvent('story-sound',{detail:next===4?'idea':next===3?'think':'talk'}));
+        if(next===4||next===3)document.dispatchEvent(new CustomEvent('story-sound',{detail:next===4?'idea':'think'}));
       };
       buttons.append(b);
     }
@@ -183,5 +219,5 @@ window.Storybook=(()=>{
       else text.scrollIntoView({block:'nearest'});
     }
   }
-  return {markup,line,start,cancel,pause};
+  return {markup,line,start,cancel,pause,say,voiceLabel,voices:true};
 })();

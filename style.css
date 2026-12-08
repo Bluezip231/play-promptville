@@ -604,3 +604,44 @@ dialog {overscroll-behavior:contain;scroll-padding-top:78px}
  .game:not(.welcoming) .topbar button{padding-inline:3px}
  .game:not(.welcoming) #size{margin-left:0}
 }
+
+/* Dialogue stays in normal reading order. Reserve its full height as the words appear. */
+.theatre .line,#conversation .line {
+ --speaker:22%;position:relative;margin:20px 3px 12px;padding:14px 17px 16px;
+ border:3px solid #143f39;border-radius:25px;background:#fffdf2;color:#153930;
+ box-shadow:0 4px 0 #143f39;line-height:1.43;font-size:1.09rem;
+}
+.theatre:has(.actor:nth-child(2).speaking) .line {--speaker:78%}
+.theatre .line:before,.stage:has(.actor:nth-child(2).speaking)+.line:before {
+ display:block;left:var(--speaker);top:-13px;width:22px;height:22px;
+ border:solid #143f39;border-width:3px 0 0 3px;background:#fffdf2;transform:translateX(-50%) rotate(45deg) skew(10deg,10deg);
+}
+.theatre .line strong {position:relative;display:table;background:#125c53;color:white;
+ padding:2px 13px;border-radius:18px;margin:0 0 7px;font-size:.95rem;letter-spacing:.02em}
+.theatre:has(.actor:nth-child(2).speaking) .line strong {margin-left:auto}
+.theatre:has(.Biscuit.speaking) .line strong {background:#963d20}
+.theatre:has(.Mia.speaking) .line strong {background:#69477b}
+.film-controls {justify-content:space-between;flex-wrap:wrap}
+.theatre .responses {margin-top:15px}
+@media(prefers-reduced-motion:no-preference){
+ .line.reading span {animation:spoken-word .06s both;animation-delay:var(--delay)}
+}
+@keyframes spoken-word {from{opacity:0}to{opacity:1}}
+@media(orientation:landscape) and (max-height:500px) and (min-width:650px){
+ #conversation .line {margin:0 0 6px}
+ #conversation .line:before {left:-13px;top:35%;transform:rotate(-45deg)}
+}
+.stage .acting {position:absolute;inset:0;z-index:3;background:#ffedc6}
+.stage:has(.acting)>.actor,.stage:has(.acting)>.scenery {visibility:hidden}
+#conversation .stage:has(.acting) {height:auto;aspect-ratio:16/9;width:100%;align-self:start}
+#panel-body .stage:has(.acting),#turns .stage:has(.acting),#family-ending .stage:has(.acting){height:auto;aspect-ratio:16/9}
+#sound,.panel-head .music-switch {margin:0 0 0 auto;min-width:48px;width:48px;height:48px;flex:none;padding:0;border-radius:50%;background:#145951;color:white;font:bold 24px Georgia;border:2px solid #145951}
+#sound.muted,.panel-head .music-switch.muted {background:#fffaf0;color:#145951}
+@media(max-width:680px){.game:not(.welcoming) .wordmark{display:none}.game:not(.welcoming) .topbar{flex-wrap:wrap;gap:0;padding-inline:3px;justify-content:space-between}.game:not(.welcoming) .topbar button{padding-inline:2px}.game:not(.welcoming) #size,.game:not(.welcoming) #sound{margin-left:0}}
+.panel-head h2 {min-width:0;overflow-wrap:anywhere}
+@media(max-width:400px){.panel-head{gap:5px}.panel-head h2{font-size:1.13rem}}
+.music-switch.muted {position:relative}
+.music-switch.muted::after {content:'';position:absolute;inset:48% 15% auto;height:3px;background:currentColor;transform:rotate(-45deg)}
+
+.line.reading span:first-of-type {animation:none}
+.film-controls .voice-toggle {font-weight:700}
