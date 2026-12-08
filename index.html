@@ -15,6 +15,8 @@
   <script defer src="fractions.js"></script>
   <script defer src="pizza-view.js"></script>
   <script defer src="overture.js"></script>
+  <script defer src="storybook.js"></script>
+  <script defer src="score.js"></script>
   <script defer src="chat.js"></script>
 </head>
 <body>
@@ -26,6 +28,7 @@
       <button id="sound" class="plain" data-action="music" hidden>Music on</button>
       <button id="size" data-action="size" class="plain" aria-label="Larger text" aria-pressed="false">Aa</button>
       <button id="listen" data-action="listen">Listen</button>
+      <button class="plain" id="audio-options" data-action="audio-options">Sound</button>
     </header>
     <section id="opening" aria-label="Welcome to Promptville">
       <div id="cover">
@@ -101,7 +104,10 @@
         <div class="story-copy">
           <button class="link" data-action="back-stories">← Other stories</button>
           <h2 tabindex="-1">Biscuit’s birthday</h2>
-          <p>Help Rose make an invitation.</p>
+          <p id="mission">Help Rose make an invitation.</p>
+          <div id="conversation"></div>
+          <div id="first-move">
+          <button id="watch-again" class="link" data-action="watch-again" hidden>Watch the story again</button>
           <p class="explain">Haven is a pretend AI you can practice with. The message you type is called a <strong>prompt</strong>.</p>
           <div class="sample"><strong>Example prompt</strong>Make a birthday invitation.</div>
 
@@ -109,6 +115,7 @@
           <button class="play" data-action="use-example">Try this prompt →</button>
           <p class="edit-tip">You can edit it before you tap Send.</p>
           <button class="link own" data-action="begin">Write my own instead</button>
+          </div>
         </div>
       </div>
     </section>
@@ -150,6 +157,7 @@
           </div>
           <p id="picnic-feedback" class="takeaway" hidden></p>
         </div>
+        <div id="family-ending"></div>
         <div id="pizza-table" tabindex="-1">
           <p id="pizza-directions"></p>
           <div id="pizza-board" aria-label="Pizza table"></div>

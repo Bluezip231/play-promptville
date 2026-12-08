@@ -96,6 +96,10 @@
         board.append(plate(n,d,cuts));
       }
     }
+    const ending=done?'pizzaEnd':picnic&&r.picnicComplete?'picnicEnd':'';
+    const family=$('#family-ending');
+    family.innerHTML=ending?Storybook.markup(ending):'';
+    if(ending)Storybook.line(family.firstElementChild);
     board.hidden=done||picnic;
     board.classList.toggle('single',board.childElementCount===1);
     const picks=$('#pizza-picks');picks.replaceChildren();picks.hidden=!practice;
@@ -133,7 +137,12 @@
   }
   function send(words){
     if(!words.trim())return;
+    const wasComplete=data.round.picnicComplete;
     F.submit(data,words.trim());data.round.draft='';save();field.blur();render(true);
+    const r=data.round,win=r.phase==='done'||(r.phase==='picnic'&&!wasComplete&&r.picnicComplete);
+    const kind=win?(r.phase==='done'?'pizza':'picnic'):r.phase==='lesson'&&r.pieces?'slice':'reply';
+    const target=win?$('#family-ending .theatre'):kind==='slice'?board:message.querySelector('img');
+    document.dispatchEvent(new CustomEvent('game-reaction',{detail:{kind,target,win}}));
   }
   $('#pizza-form').onsubmit=e=>{e.preventDefault();send(field.value);};
   field.oninput=()=>{data.round.draft=field.value;$('#pizza-send').disabled=!field.value.trim();save();};

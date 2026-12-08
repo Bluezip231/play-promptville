@@ -137,10 +137,15 @@
       '<p>' + html(caption) + '</p>' + (hypothetical ? '<p>Your invitation still says ' + html(card.time) + '.</p>' : '') +
       button('close', 'Back to my invitation'));
     panel.classList.add('guest-panel');
+    react(night?'sleepy':'guests',panel.querySelector('.guest-art'));
   }
   function posterMarkup(p, canUndo) {
     return '<figure class="poster"><canvas width="1200" height="1500" role="img" aria-label="' + html(bake.describe(p)) + '"></canvas></figure>' +
       '<div class="row poster-actions">' + button('save-poster','Save poster') + (canUndo ? button('undo-poster','Undo last change','plain') : '') + '</div>';
+  }
+  function readablePoster(r){
+    const p=r?.state?.poster;
+    return !!p && !r.state.ask && p.size===2 && p.day==='Saturday' && p.time==='10 AM';
   }
   function turnMarkup(turn, index, latest, canUndo) {
     const r = turn.result;
@@ -173,6 +178,12 @@
         'If something looks wrong, type a correction below. You can keep the rest of the invitation.') +
         '</p>' + button('reuse','Use this prompt in another AI chat','plain') + '</aside>';
     }
+    if(latest && story===bake && r.state.poster){
+      const request=r.state.poster.size<2?'I’m still squinting from the bench. Can you ask Haven for bigger letters?':'I can read it! Does the day and time match Rose’s note?';
+      ending=(readablePoster(r)?Storybook.markup('posterEnd'):'<p class="aside-line"><strong>Biscuit</strong>'+request+'</p>')+ending;
+    }
+    if(latest && r.card && /3 AM/i.test(r.card.time))
+      ending='<p class="aside-line"><strong>Biscuit</strong> Three in the morning? I’ll still be asleep! Can you check Rose’s note?</p>'+ending;
     const [tip,rating]=latest && current().startedWeek ? feedback(current()) : ['',''];
     return '<article class="turn' + (story === bake && latest && r.state.poster ? ' has-poster' : '') + '"><div class="bubble">' + html(turn.q) + (turn.attached ? '<div class="small">Sent with this message · ' + html(story.noteTitle) + '</div>' : '') +
       '</div><div class="turn-tools">' + button('edit', 'Edit a copy', 'link', actions) + button('copy-request','Copy request','link',actions) +
@@ -239,6 +250,7 @@
     $('#size').setAttribute('aria-pressed', String(Boolean(db.large)));
     const canUndo = baking && bake.revisions(c.turns).length > 1;
     $('#turns').innerHTML = c.turns.map((turn,i) => turnMarkup(turn,i,i === c.turns.length - 1,canUndo)).join('');
+    feed.querySelectorAll('.theatre').forEach(el=>Storybook.line(el));
     visibleTip.disconnect();
     const coach=feed.querySelector('.coach');
     if(coach) visibleTip.observe(coach);
@@ -271,8 +283,10 @@
     utterance = null;
     window.speechSynthesis?.cancel();
     $('#listen').textContent = 'Listen';
+    startBed();
   }
   function listen() {
+    Storybook.pause();
     silence();
     if (utterance) { stopVoice(); return; }
     const synth = window.speechSynthesis;
@@ -286,7 +300,7 @@
     speech.voice = voices[0]; speech.lang = voices[0].lang; speech.rate = .92;
     speech.onend = () => { if (utterance === speech) stopVoice(); };
     speech.onerror = () => { if (utterance === speech) { stopVoice(); announce('The device couldn’t play that voice.'); } };
-    utterance = speech; $('#listen').textContent = 'Stop'; synth.speak(speech);
+    GameScore.stop();utterance = speech; $('#listen').textContent = 'Stop'; synth.speak(speech);
   }
   function closePanel() {
     if (!panel.open) return;
@@ -358,6 +372,11 @@
       '</p>' + (celebrate?'<p>Your invitation is up! In a real AI chat, you can add details and fix mistakes the same way.</p><div class="row">'+button('challenge','Try the bake sale')+button('town','Games','plain')+'</div>':'') +
       button('read-hung','Read the invitation','link') + ' ' + button('close','Back to the game','plain'));
     drawCard(panel.querySelector('.door-scene canvas'),card);
+    if(celebrate){
+      panel.querySelector('.door-scene').insertAdjacentHTML('beforebegin',Storybook.markup('birthdayEnd'));
+      Storybook.line(panel.querySelector('.theatre'));
+      react('birthday',panel.querySelector('.theatre'),true);
+    }
   }
   function showFlyer() {
     const poster = townPoster();
@@ -453,6 +472,7 @@
   let motionOverride=null;
   function updateMotion(){
     const moving=motionOverride ?? (!reduced.matches && !db.pauseTown);
+    document.documentElement.classList.toggle('still',!moving);
     $('.village').classList.toggle('paused',!moving);
     $('.village').classList.toggle('opt-in',moving && reduced.matches);
     const control=$('#motion');
@@ -467,16 +487,63 @@
     const cover=!$('#cover').hidden;
     $('#sound').textContent=cover?(db.quiet?'♫ Music off':'♫ Music on'):(playing?'Stop music':'Play tune');
     $('#sound').setAttribute('aria-pressed',String(cover?!db.quiet:playing));
-    $('.sound-tip').textContent=db.quiet?'You’ll play in silence.':'A short tune plays during the intro.';
+    $('.sound-tip').textContent=db.quiet?'Intro music is off.':'A short tune plays during the intro.';
   }
   function silence(){TownMusic.stop();playing=false;musicLabels();}
   function music(){
     playing=true;musicLabels();
     TownMusic.play(silence).catch(()=>{silence();announce('Music is unavailable. You can keep playing.');});
   }
+  const effectsOn=()=>db.effects ?? !db.quiet;
+  function startBed(){
+    if(db.background && opening.hidden && !document.hidden && !utterance)GameScore.music();
+  }
+  function soundOptions(){
+    const toggle=(action,label,on)=>button(action,label+(on?' · On':' · Off'),'plain','aria-pressed="'+on+'"');
+    show('Sound and motion','<div class="settings">'+toggle('effects','Game sounds',effectsOn())+
+      toggle('background','Background music',!!db.background)+toggle('motion','Animations',!document.documentElement.classList.contains('still'))+
+      '<p>Music pauses while Listen reads aloud. You can change the opening tune on the welcome screen.</p>'+button('close','Done')+'</div>');
+  }
+  function react(kind,target,win=false){
+    if(effectsOn()&&!document.hidden&&!utterance)GameScore.cue(kind);
+    if(!target||!target.animate||reduced.matches||document.documentElement.classList.contains('still'))return;
+    target.animate([{scale:'.96',rotate:'-1deg'},{scale:'1.015',rotate:'.5deg'},{scale:'1',rotate:'0deg'}],{duration:440,easing:'ease-out'});
+    if(!win)return;
+    const host=panel.open?panel:document.body;
+    const bounds=(panel.open?panel:$('.game')).getBoundingClientRect();
+    const burst=document.createElement('div');burst.className='confetti';burst.setAttribute('aria-hidden','true');
+    host.append(burst);
+    for(let i=0;i<32;i++){
+      const bit=document.createElement('i'),side=i%2?1:-1;
+      bit.style.background=['#df4e35','#f4ae22','#138c7c','#eb845a','#efc553'][i%5];
+      bit.style.left=(bounds.left+bounds.width*(side===1?.07:.93))+'px';
+      bit.style.top=(bounds.top+Math.min(230,bounds.height*.38))+'px';
+      burst.append(bit);
+      const x=side*bounds.width*(.08+Math.random()*.55),y=55+Math.random()*145;
+      bit.animate([{transform:'translate(0,0)',opacity:0},{opacity:1,offset:.08},
+        {transform:'translate('+x*.65+'px,-'+y+'px) rotate(240deg)',offset:.38,opacity:1},
+        {transform:'translate('+x+'px,160px) rotate(640deg)',opacity:0}],
+        {duration:1200+Math.random()*650,delay:i*7,easing:'ease-out',fill:'both'});
+    }
+    setTimeout(()=>burst.remove(),2200);
+  }
+  document.addEventListener('story-sound',e=>{if(!db.quiet&&effectsOn()&&!utterance)GameScore.cue(e.detail);});
+  document.addEventListener('game-reaction',e=>{stopVoice();react(e.detail.kind,e.detail.target,e.detail.win);});
+  document.addEventListener('story-ready',()=>{
+    Storybook.cancel();
+    $('#conversation').hidden=true;$('#mission').hidden=false;$('#first-move').hidden=false;
+    opening.scrollTop=0;$('#guide h2').focus({preventScroll:true});
+  });
+  document.addEventListener('click',e=>{if(e.target.closest('.theatre button'))stopVoice();},true);
+  document.addEventListener('pointerdown',startBed,{passive:true});
+  document.addEventListener('keydown',startBed);
   function scene(stage){
+    document.querySelectorAll(".confetti").forEach(el=>el.remove());
+    if(stage!=='guide')Storybook.cancel();
+    release();
     closePanel();stopVoice();if(!stage||stage==="cover")silence();
     opening.hidden=!stage;
+    if(stage)GameScore.stop();else startBed();
     $('.game').classList.toggle('welcoming',!!stage);
     $('#cover').hidden=stage!=='cover';$('#guide').hidden=stage!=='guide';
     $('#choices').hidden=stage!=='choices';opening.scrollTop=0;$('#sound').hidden=!stage;musicLabels();
@@ -490,8 +557,8 @@
       (pizza.hidden?feed:$('#pizza-title')).focus({preventScroll:true});
     }
   }
-  window.addEventListener('pagehide',silence);
-  document.addEventListener('visibilitychange',()=>{if(document.hidden)silence();});
+  window.addEventListener('pagehide',()=>{silence();GameScore.stop();});
+  document.addEventListener('visibilitychange',()=>{if(document.hidden){silence();GameScore.stop();}});
   function openReport(){
     if(!opening.hidden)scene(null);
     pizzaRoute(location.hash==='#fractions');
@@ -584,6 +651,7 @@
     box.focus(); announce('Edit your copy. The original is in History.');
   }
   function submit(event) {
+    release();
     event.preventDefault();
     const c = current(), q = box.value.trim() || (c.attached ? story.noteTitle : '');
     if (!q) return;
@@ -591,12 +659,44 @@
     clearTimeout(timer); $('#status').textContent = '';
     if (story === bake && /^(?:please )?undo(?: (?:that|it|the last change|last change))?[.!? ]*$/i.test(q)) return undoPoster(q);
     const result = story.answer(q, c.turns.at(-1)?.result.state, c.attached);
+    const wasReadable=readablePoster(c.turns.at(-1)?.result);
     const data=learning();
     L.record(data.local,data.pool,c,result); data.local.rev++;
     if (story === bake && result.state.poster) db.parkPoster = result.state.poster;
     c.turns.push({ q, attached: c.attached, result }); c.draft = ''; c.attached = false;
     hint = false; save(); box.blur(); setTyping(false); paint('reply');
+    const last=$('#turns').lastElementChild;
+    const won=story===bake && !wasReadable && readablePoster(result);
+    const picture=last.querySelector('.poster,.invite');
+    react(won?'poster':picture?'paper':'reply',picture||last.querySelector('.speaker img'),won);
   }
+  // Preserve the bottom only for readers who were already there when the keyboard opened.
+  const atBottom=el=>el.scrollHeight-el.clientHeight-el.scrollTop<4;
+  let follow=null;
+  document.addEventListener('focusin',e=>{
+    const scroller=e.target===box?feed:e.target.id==='pizza-input'?$('#pizza-scroll'):null;
+    follow=scroller&&atBottom(scroller)?scroller:null;
+  },true);
+  const release=()=>{follow=null;};
+  document.addEventListener('touchmove',release,{passive:true});
+  document.addEventListener('pointerdown',release,{passive:true});
+  const resizeReader=new ResizeObserver(()=>{if(follow)follow.scrollTop=follow.scrollHeight;});
+  resizeReader.observe(feed);resizeReader.observe($('#pizza-scroll'));
+  // Wheel gestures over the margins or fixed controls belong to the visible story.
+  // Let text boxes, the composer and the story handle their own scrolling first.
+  document.addEventListener('wheel',e=>{
+    release();
+    if(e.ctrlKey||e.metaKey||!e.deltaY||e.defaultPrevented)return;
+    const reader=panel.open?panel:!opening.hidden?opening:!pizza.hidden?$('#pizza-scroll'):feed;
+    if(reader.contains(e.target))return;
+    for(let el=e.target;el&&el!==document.body;el=el.parentElement){
+      if(!['auto','scroll'].includes(getComputedStyle(el).overflowY))continue;
+      if(e.deltaY<0?el.scrollTop>0:!atBottom(el))return;
+    }
+    if(reader.scrollHeight<=reader.clientHeight)return;
+    e.preventDefault();
+    reader.scrollTop+=e.deltaY*(e.deltaMode===1?20:e.deltaMode===2?reader.clientHeight:1);
+  },{passive:false});
   function setTyping(value) {
     $('.game').classList.toggle('typing', value);
   }
@@ -626,15 +726,34 @@
     if (result.state.poster) db.parkPoster = result.state.poster;
     c.coach=null; c.streak=0; c.turns.push({ q, result }); if (!keepDraft) c.draft = ''; hint = false; save(); box.blur(); setTyping(false); paint('reply');
   }
+  // Start a new story with its scene even when reached from the map or another ending.
+  document.addEventListener('click',e=>{
+    const action=e.target.closest('[data-action]')?.dataset.action;
+    const id=({'town-birthday':'invite','town-challenge':'poster',challenge:'poster','town-pizza':'pizza'})[action];
+    if(!id||db.visited?.[id])return;
+    const saved=id==='pizza'?window.PVPizzaView.started():db.chats.some(c=>
+      (id==='poster'?c.story==='bake':c.story!=='bake')&&(c.draft||c.turns.length));
+    if(saved||(id==='poster'&&current().challenge))return;
+    e.preventDefault();e.stopImmediatePropagation();
+    closePanel();
+    $('[data-action="pick"][data-story="'+id+'"]').click();
+  },true);
   document.addEventListener('click', e => {
     const b = e.target.closest('[data-action]');
     if (!b) return;
     const a = b.dataset.action, c = current();
     if (a !== 'listen' && a !== 'motion') stopVoice();
     switch (a) {
+      case 'audio-options':return soundOptions();
+      case 'effects':db.effects=!effectsOn();save();GameScore.stop();startBed();if(db.effects)GameScore.cue('idea');return soundOptions();
+      case 'background':db.background=!db.background;save();GameScore.stop();startBed();return soundOptions();
+      case 'watch-again':
+        $('#conversation').hidden=false;$('#mission').hidden=true;$('#first-move').hidden=true;
+        Storybook.start($('#conversation .theatre'));opening.scrollTop=0;return;
+      case 'skip-scene':return document.dispatchEvent(new Event('story-ready'));
       case 'motion':
         motionOverride=$('.village').classList.contains('paused');
-        db.pauseTown=!motionOverride;save();updateMotion();return;
+        db.pauseTown=!motionOverride;save();updateMotion();if(panel.open)soundOptions();return;
       case 'replay-opening':return scene('cover');
       case 'enter':scene('choices');if(!db.quiet)music();return;
       case 'back-stories':return scene('choices');
@@ -647,7 +766,7 @@
         }[id];
         $('#guide img').src=id==='invite'?$('.intro picture img').src:b.querySelector('img').src;
         $('#guide h2').textContent=title;
-        $('#guide h2 + p').textContent=goal;
+        $('#mission').textContent=goal;
         $('.sample').lastChild.textContent=question;
         $('.sample + p').textContent=tip;
         const existing=id==='pizza'?window.PVPizzaView.started():id==='invite'?dinerChat():
@@ -656,6 +775,10 @@
         $('#guide .play').hidden=resume;
         $('#guide .own').textContent=resume?'Continue my story →':'Write my own instead';
         $('#guide .own').classList.toggle('resume',resume);
+        $('#conversation').hidden=resume;$('#mission').hidden=!resume;$('#first-move').hidden=!resume;
+        $('#watch-again').hidden=!resume;
+        $('#conversation').innerHTML=Storybook.markup(id)+button('skip-scene','Skip to practice','link');
+        if(!resume)Storybook.start($('#conversation .theatre'));
         $('#guide').dataset.story=id;
         return scene('guide');
       }
@@ -666,6 +789,7 @@
       case 'begin':{
         db.introduced=true;save();scene(null);
         const id=$('#guide').dataset.story;
+        (db.visited ||= {})[id]=true;save();
         if(id==='pizza'){
           history.replaceState(null,'',location.pathname+location.search+'#fractions');
           pizzaRoute(true);
@@ -758,7 +882,7 @@
       case 'reset': return show('Reset this game?', '<p>This clears your results, imported reports, chats, drafts and text size on this browser.</p><div class="row">' +
         button('help','Keep my progress','plain') + button('confirm-reset','Clear my progress') + '</div>');
       case 'confirm-reset': {
-        window.PVPizzaView.reset(); db = initial(); db.introduced=true; switchTo(current(), 'top'); announce('Your game has been reset.'); return;
+        GameScore.stop();window.PVPizzaView.reset(); db = initial(); motionOverride=null;updateMotion(); db.introduced=true; switchTo(current(), 'top'); announce('Your game has been reset.'); return;
       }
     }
   });
