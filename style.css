@@ -330,17 +330,14 @@ footer [data-action="attach"] { font-weight: 700 }
 .story-copy h2 {font-size:1.58rem;color:#164843;text-wrap:balance}
 .story-copy p {margin:12px 0 18px;line-height:1.48}
 .play {width:100%;min-height:58px;font-size:1.1rem;box-shadow:0 4px #073b35;margin:2px 0 12px}
-#opening .music {text-decoration:none}
 #choices button[data-story] {width:100%;text-align:left;justify-content:flex-start;gap:14px;margin-bottom:14px;background:white;border:1px solid #c5cbbd;color:#164843;padding:12px;font-size:1rem;box-shadow:0 3px #e6e6d9}
 #choices img {width:22%;aspect-ratio:1;object-fit:cover;border-radius:10px}
 #choices small {display:block;font-weight:450;margin-top:5px;color:var(--ink);font-size:.92rem}
 #guide .panorama {height:clamp(90px,18dvh,180px)}
 #guide .story-copy {text-align:left;padding-top:0}
-#guide .music {display:flex;margin:auto}
-.sample,.answer {padding:10px 16px;border-radius:18px;max-width:90%;margin-bottom:10px}
+.sample {padding:10px 16px;border-radius:18px;max-width:90%;margin-bottom:10px}
 .sample {background:#d9efea;margin-left:auto;border-bottom-right-radius:4px}
-.answer {background:#faebcc;border-bottom-left-radius:4px}
-.sample strong,.answer strong {display:block;font-size:.85rem}
+.sample strong {display:block;font-size:.85rem}
 .town-tools {display:flex;flex-wrap:wrap;gap:8px;border-top:1px solid var(--line);padding-top:15px;margin-top:18px}
 .game .note {background:#fbf1db;border:0;border-radius:14px;box-shadow:none;padding:14px 16px;color:var(--ink)}
 .game .note::before,.game .note::after {display:none}
@@ -362,8 +359,56 @@ footer [data-action="attach"] { font-weight: 700 }
 }
 #opening [tabindex="-1"]:focus {outline:none}
 .story-copy .sound-tip {font-size:.87rem;color:#455957;margin:6px 0}
-.carry {display:flex;align-items:center;gap:12px;cursor:pointer;min-height:48px;margin:0 0 15px}
-.carry input {flex:none;width:25px;height:25px;accent-color:var(--teal)}
 #guide .play {margin-bottom:20px}
-#guide:has(.carry) .panorama {height:clamp(80px,14dvh,155px)}
+#guide .panorama {height:clamp(80px,14dvh,155px)}
 #choices {padding-top:clamp(12px,6vh,60px)}
+
+/* Keep the action beside the example and make room for the player's own words. */
+#choices em { display:block; color:#914020; font:700 .8rem/1.5 system-ui,sans-serif; margin-bottom:2px }
+#choices button[data-story]::after {content:'›';margin-left:auto;font-size:1.55rem}
+#choices button[data-story] span {min-width:0}
+#guide .sample {max-width:none;border-radius:14px;margin:14px 0}
+#guide .story-copy p {margin:10px 0 14px}
+#guide .play {margin-bottom:2px}
+#guide .edit-tip {text-align:center;font-size:.89rem;color:#42595a}
+#guide .own {display:flex;margin:auto}
+#guide .resume {background:var(--teal);color:white;width:100%;text-decoration:none;min-height:58px}
+#guide:has(.resume) :is(.sample,.sample+p,.edit-tip,.explain) {display:none}
+#dock.drafting:not(.requested-example) #suggestion:has(.fill) {display:none}
+#dock.drafting .composer {border-color:var(--teal)}
+#pizza-form:has(#pizza-input:not(:placeholder-shown)) #pizza-example {display:none}
+#pizza-board {background:#f5ecda;border:1px solid #dbceb5;box-shadow:none}
+#pizza-board figcaption {background:transparent}
+#pizza-form #pizza-example {display:flex;margin:0 auto 6px}
+#pizza-form #pizza-example:not([hidden]) {text-decoration:none;background:#edf5f2;width:100%}
+.pizza-entry {width:100%;text-decoration:none;text-align:center}
+.town-tools {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.town-tools button {overflow-wrap:anywhere}
+.offline-link {display:flex;align-items:center;justify-content:center;min-height:48px;color:var(--teal)}
+.turn [data-action=finish],.turn [data-action=challenge] {width:100%;min-height:54px;margin:8px 0}
+.card-tools button {flex:1}
+.turn .outcome {font-weight:650}
+.turn-tools .link {text-decoration:none;color:#385958}
+@media(max-width:600px){
+ .turn .invite {width:min(100%,320px);margin:12px auto}
+ .turn .invite h3 {padding:14px 10px 10px}
+ .turn .invite .details {padding:12px 10px 16px}
+ .turn .invite .name {font-size:max(1.8rem,13cqw)}
+ .turn .invite .occasion {font-size:max(1.1rem,7cqw)}
+}
+#sound {margin-right:auto}
+#guide .story-copy .explain {font-size:.94rem}
+#guide .sample {border-left:4px solid #28756c;border-radius:4px 14px 14px 4px}
+#guide .sample strong {color:#14534d}
+@media(max-height:670px){#guide .panorama {display:none}}
+
+#panel-body > .door-scene {width:min(100%,34dvh,310px);margin-inline:auto}
+#panel-body:has(> .door-scene) .row {margin-top:14px}
+#panel-body:has(> .door-scene) .row button:first-child {flex:1}
+@media(max-height:700px){
+ #panel-body > .door-scene {width:min(100%,29dvh)}
+ #panel-body:has(> .door-scene) > p {margin-top:8px}
+}
+@media(min-height:600px) and (max-height:680px){
+ #cover .panorama {height:27dvh}
+}

@@ -18,7 +18,8 @@
   <script defer src="chat.js"></script>
 </head>
 <body>
-  <main class="game" aria-label="Promptville">
+  <noscript><style>.game{display:none!important}body{background:white;padding:20px}</style>This practice chat needs JavaScript to play.</noscript>
+  <main class="game welcoming" aria-label="Promptville">
     <header class="topbar">
       <button data-action="town" class="plain">Games</button>
       <span class="wordmark">Promptville</span>
@@ -26,24 +27,24 @@
       <button id="size" data-action="size" class="plain" aria-label="Larger text" aria-pressed="false">Aa</button>
       <button id="listen" data-action="listen">Listen</button>
     </header>
-    <section id="opening" hidden aria-label="Welcome to Promptville">
+    <section id="opening" aria-label="Welcome to Promptville">
       <div id="cover">
         <p class="eyebrow">Welcome to</p>
         <h1 tabindex="-1">Promptville</h1>
         <img class="panorama" src="art/town.jpg" alt="The diner and market in Promptville">
         <div class="story-copy">
-          <h2>A little town needs your help</h2>
-          <p>Practice talking to AI in your own words. Help a neighbor make an invitation, design a poster, or explain homework.</p>
-          <button class="play" data-action="enter">Choose a story &nbsp; →</button>
+          <h2>Learn to chat with AI</h2>
+          <p>Help your neighbors by asking for something, checking the answer, and telling AI what to change.</p>
+          <button class="play" data-action="enter">Play &nbsp; →</button>
           <p class="sound-tip">A short tune plays when you choose a story. You can turn it off above.</p>
         </div>
       </div>
       <div id="choices" hidden class="story-copy">
         <h2 tabindex="-1">What would you like to learn?</h2>
-        <p>Pick any story. You can switch under Games.</p>
-        <button data-action="pick" data-story="invite"><img src="art/party.jpg" alt=""><span>Give AI the right details<small>Make a birthday invitation · Start here if you’re new</small></span></button>
+        <p>Pick a story. You can switch anytime.</p>
+        <button data-action="pick" data-story="invite"><img src="art/party.jpg" alt=""><span><em>Good first story</em>Give AI the right details<small>Make a birthday invitation</small></span></button>
         <button data-action="pick" data-story="poster"><img src="art/stall.jpg" alt=""><span>Ask AI for changes<small>Design a bake sale poster</small></span></button>
-        <button data-action="pick" data-story="pizza"><img src="art/helping.jpg" alt=""><span>Get homework help<small>Explain fractions with pizza</small></span></button>
+        <button data-action="pick" data-story="pizza"><img src="art/helping.jpg" alt=""><span>Ask for an explanation<small>Help with homework using pizza</small></span></button>
 
       </div>
       <div id="guide" hidden>
@@ -51,12 +52,14 @@
         <div class="story-copy">
           <button class="link" data-action="back-stories">← Other stories</button>
           <h2 tabindex="-1">Biscuit’s birthday</h2>
-          <p>Rose needs a party invitation. You’ll chat with Haven, a pretend AI. What you type is called a <strong>prompt</strong>.</p>
+          <p>Help Rose make an invitation.</p>
+          <p class="explain">Haven is a pretend AI you can practice with. The message you type is called a <strong>prompt</strong>.</p>
           <div class="sample"><strong>Example prompt</strong>Make a birthday invitation.</div>
-          <div class="answer"><strong>Haven</strong>Who’s the party for?</div>
+
           <p>Use Rose’s note to answer. If the invitation looks wrong, tell Haven what to fix before you hang it up.</p>
-          <label class="carry"><input type="checkbox" id="carry"> Start with this example. I can edit it before I tap Send.</label>
-          <button class="play" data-action="begin">Help Rose &nbsp; →</button>
+          <button class="play" data-action="use-example">Try this prompt →</button>
+          <p class="edit-tip">You can edit it before you tap Send.</p>
+          <button class="link own" data-action="begin">Write my own instead</button>
         </div>
       </div>
     </section>
@@ -121,8 +124,7 @@
         </div>
       </form>
     </section>
-    <noscript>This practice chat needs JavaScript to play.</noscript>
-  </main>
+    </main>
   <dialog id="panel" aria-labelledby="panel-title">
     <div class="panel-head">
       <h2 id="panel-title"></h2>

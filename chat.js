@@ -156,13 +156,15 @@
     if (story === bake && latest && r.state.poster) ending = posterMarkup(r.state.poster, canUndo);
     if (r.card && latest) {
       const cue = r.ready ? story.completedCue : story.reviewCue(r.card);
-      ending = '<div class="row">' + button('guest-preview', 'Preview as a guest', 'plain', actions) +
-        button('save-invite','Save invitation','',actions) + '</div><p class="outcome">' + html(cue) + '</p>';
+      const extras = '<div class="row card-tools">' + button('guest-preview', 'Preview as a guest', 'plain', actions) +
+        button('save-invite','Save invitation','plain',actions) + '</div>';
+      ending='<p class="outcome">' + html(cue) + '</p>';
       if (r.ready) {
         const alreadyHung = current().completed && JSON.stringify(postedCard()) === JSON.stringify(r.card);
         ending += alreadyHung ? button('challenge',story.challengeLabel) :
           button('finish',current().completed ? 'Replace the invitation on the door' : story.finishLabel);
       }
+      ending += extras;
       if (r.ready) ending += button('what-if', 'What if it said 3 AM?', 'link', actions);
     }
     if (latest && (r.card || r.state.poster)) {
@@ -174,9 +176,11 @@
     const [tip,rating]=latest && current().startedWeek ? feedback(current()) : ['',''];
     return '<article class="turn' + (story === bake && latest && r.state.poster ? ' has-poster' : '') + '"><div class="bubble">' + html(turn.q) + (turn.attached ? '<div class="small">Sent with this message · ' + html(story.noteTitle) + '</div>' : '') +
       '</div><div class="turn-tools">' + button('edit', 'Edit a copy', 'link', actions) + button('copy-request','Copy request','link',actions) +
-      '</div>' + who.outerHTML + '<p class="reply">' + html(r.text) + '</p>' + (r.card ? invitation(r) : '') + tip + ending + rating + '</article>';
+      '</div>' + who.outerHTML + '<p class="reply">' + html(r.text) + '</p>' + (r.card ? invitation(r) : '') + tip + ending + (current().reached ? rating : '') + '</article>';
   }
   function fit() {
+    dock.classList.toggle('drafting',!!box.value.trim());
+    if(!box.value.trim())dock.classList.remove('requested-example');
     box.style.height = 'auto';
     box.style.height = Math.min(box.scrollHeight + 2, 104) + 'px';
     $('#send').disabled = !box.value.trim() && !current().attached;
@@ -253,6 +257,7 @@
       const speaker = last.querySelector('.speaker');
       speaker.focus({ preventScroll:true });
       let target = feed.clientHeight > 420 && last.querySelector('.bubble').clientHeight < 98 ? last : speaker;
+      if (last.querySelector('.invite')) target=last.querySelector('.reply');
       if (canvas) {
         target = last;
         if (last.offsetHeight > feed.clientHeight && getComputedStyle(last).display !== 'grid') target = speaker;
@@ -345,12 +350,13 @@
       target.dataset.ready = 'true';
     }).catch(() => announce('The picture could not open. Your invitation is still in the chat.'));
   }
-  function showDoor() {
+  function showDoor(celebrate=false) {
     const card = postedCard();
     if (!card) return;
-    show('On the diner door', '<div class="door-scene"><canvas aria-hidden="true"></canvas></div><p>' +
+    show(celebrate?'You did it!':'On the diner door', '<div class="door-scene"><canvas aria-hidden="true"></canvas></div><p>' +
       html([birthday.cardTitle(card), ...birthday.cardLines(card)].join(' · ')) +
-      '</p>' + button('read-hung','Read the invitation') + ' ' + button('close','Back to the game','plain'));
+      '</p>' + (celebrate?'<p>Your invitation is up! In a real AI chat, you can add details and fix mistakes the same way.</p><div class="row">'+button('challenge','Try the bake sale')+button('town','Games','plain')+'</div>':'') +
+      button('read-hung','Read the invitation','link') + ' ' + button('close','Back to the game','plain'));
     drawCard(panel.querySelector('.door-scene canvas'),card);
   }
   function showFlyer() {
@@ -446,7 +452,7 @@
   function musicLabels(){
     const cover=!$('#cover').hidden;
     $('#sound').textContent=cover?(db.quiet?'♫ Music off':'♫ Music on'):(playing?'Stop music':'Play tune');
-    $('#sound').style.marginRight='auto';
+    $('#sound').setAttribute('aria-pressed',String(cover?!db.quiet:playing));
     $('.sound-tip').textContent=db.quiet?'You’ll play in silence.':'A short tune plays during the intro.';
   }
   function silence(){TownMusic.stop();playing=false;musicLabels();}
@@ -495,21 +501,19 @@
   }
   function showTown() {
     const card = postedCard(), poster = townPoster();
-    const parkStatus = poster ? 'Your poster says ' + poster.day + ' at ' + bake.timeOf(poster) + '.'
-      : 'Help Rose make a bake sale poster.';
-    show('Town square', '<p>Pick a story to practice.</p>' +
+    const parkStatus = poster && 'Your poster says ' + poster.day + ' at ' + bake.timeOf(poster) + '.';
+    show('Choose a game',
       '<div class="town-map"><div class="landmarks"><img src="art/town.jpg" alt="">' +
       (card ? '<canvas class="map-card" aria-hidden="true"></canvas>' : '') +
       (poster ? '<canvas class="map-print" width="1200" height="1500" aria-hidden="true"></canvas>' : '') +
-      '</div><button data-action="town-birthday"><span>Rose’s Diner</span><small>Birthday invitation</small></button>' +
-      '<button data-action="town-challenge"><span>Town Park</span><small>Bake sale poster</small></button></div>' +
-      '<a href="#fractions" class="button pizza-entry" data-action="town-pizza">Pizza fractions</a>' +
-      (window.PromptvilleOffline ? '' : ' <a href="Pizza-fractions.html" download>Save pizza game offline</a>') +
-      '<p>' + html(card ? birthday.townDone : birthday.townWaiting) + '</p>' +
-      (card ? button('door','See it on the door','plain') : '') + '<p>' + html(parkStatus) + '</p>' +
-      (poster ? button('flyer','See your poster','plain') : '') +
+      '</div><button data-action="town-birthday"><span>Birthday invitation</span><small>Give details</small></button>' +
+      '<button data-action="town-challenge"><span>Bake sale poster</span><small>Ask for changes</small></button></div>' +
+      '<a href="#fractions" class="button pizza-entry" data-action="town-pizza">Pizza fractions · Get homework help</a>' +
+      (card ? '<p>'+html(birthday.townDone)+'</p>'+button('door','See it on the door','plain') : '') +
+      (poster ? '<p>'+html(parkStatus)+'</p>'+button('flyer','See your poster','plain') : '') +
       '<div class="town-tools">'+button('new','New chat','plain')+button('history','History','plain')+
-      button('replay-opening','Replay intro','link')+button('stats','Learning dashboard','link')+button('share-stats','Share my results','link')+'</div>');
+      button('replay-opening','Replay intro','link')+button('stats','Learning dashboard','link')+button('share-stats','Share my results','link')+'</div>'+
+      (window.PromptvilleOffline?'':'<a class="offline-link" href="Pizza-fractions.html" download>Save pizza game offline</a>'));
     if (card) drawCard(panel.querySelector('.map-card'),card);
     if (poster) window.PromptvillePoster.draw(panel.querySelector('.map-print'),poster).catch(() => announce('Couldn’t open the poster.'));
   }
@@ -619,25 +623,29 @@
       case 'back-stories':return scene('choices');
       case 'pick':{
         const id=b.dataset.story;
-        const [title,goal,question,answer,tip,start]={
-          invite:['Biscuit’s birthday','Rose needs a party invitation.','Make a birthday invitation.','Who’s the party for?','Use Rose’s note to answer. If anything looks wrong, ask Haven to fix it before you hang up the invitation.','Help Rose'],
-          poster:['The bake sale','Rose needs a poster people can read across the park.','Make a blue bake sale poster.','Here’s a first draft.','Try asking “Make the words bigger.” You can change one thing without starting over.','Make a poster'],
-          pizza:['Pizza fractions','Help explain a tricky fraction.','Show me with pizza.','Let’s compare two slices.','Ask for a picture, then use it to decide which share is bigger. You can always ask for a hint.','Try pizza fractions']
+        const [title,goal,question,tip]={
+          invite:['Biscuit’s birthday','Help Rose make an invitation. Check it against her note before you hang it on the diner door.','Make a birthday invitation.','Haven will ask who the party is for. Answer in the same chat.'],
+          poster:['The bake sale','Help Rose make a poster people can read from across the park.','Make a blue bake sale poster.','When the poster appears, try asking for bigger letters.'],
+          pizza:['Pizza fractions','Help your grandkid compare fractions. Ask for a picture so you can work it out together.','Show me with pizza.','Look at the slices together. Which share is bigger?']
         }[id];
-        $('#guide img').src=$('[data-action="pick"][data-story="'+id+'"] img').src;
-        if(id==='invite')$('#guide img').src=$('.intro picture img').src;
+        $('#guide img').src=id==='invite'?$('.intro picture img').src:b.querySelector('img').src;
         $('#guide h2').textContent=title;
-        $('#guide h2 + p').textContent=goal+' Practice with Haven, a pretend AI. Your message is called a prompt.';
+        $('#guide h2 + p').textContent=goal;
         $('.sample').lastChild.textContent=question;
-        $('.answer').lastChild.textContent=answer;
-        $('.answer + p').textContent=tip;
-        $('#guide .play').textContent=start+'  →';
-        $('#guide').dataset.story=id;$('#carry').checked=false;
+        $('.sample + p').textContent=tip;
+        const existing=id==='pizza'?window.PVPizzaView.started():id==='invite'?dinerChat():
+          (current().story==='bake'?current():db.chats.find(x=>x.story==='bake'&&x.source===current().id));
+        const resume=id==='pizza'?existing:!!(existing?.draft||existing?.turns.length);
+        $('#guide .play').hidden=resume;
+        $('#guide .own').textContent=resume?'Continue my story →':'Write my own instead';
+        $('#guide .own').classList.toggle('resume',resume);
+        $('#guide').dataset.story=id;
         return scene('guide');
       }
       case 'music':
         db.quiet=!$('#cover').hidden?!db.quiet:playing;save();
         return $('#cover').hidden&&!db.quiet?music():silence();
+      case 'use-example':
       case 'begin':{
         db.introduced=true;save();scene(null);
         const id=$('#guide').dataset.story;
@@ -645,8 +653,8 @@
           history.replaceState(null,'',location.pathname+location.search+'#fractions');
           pizzaRoute(true);
         }else if(id==='poster')showChallenge();
-        else switchTo(dinerChat()||current(),'top');
-        if($('#carry').checked){
+        else {const chat=dinerChat()||current();switchTo(chat,chat.turns.length?'end':'top');}
+        if(a==='use-example'){
           const field=id==='pizza'?$('#pizza-input'):box;
           if(field.value.trim() || (id==='pizza'?$('#pizza-example').hidden:current().turns.length)){
             announce('Your previous work is still here. We kept it as you left it.');
@@ -707,8 +715,9 @@
       case 'hint-from-help': closePanel();
       // Both hint controls reveal an example only after a player asks.
       case 'coach-example':
-      case 'hint': hint = true; suggestion(); return $('.fill')?.focus();
+      case 'hint': hint = true; dock.classList.add('requested-example'); suggestion(); return $('.fill')?.focus();
       case 'fill': {
+        dock.classList.remove('requested-example');
         if (!box.value.trim()) { c.draft = b.querySelector('span').textContent; box.value = c.draft; save(); }
         else announce('Your draft is still in the box. You can edit it.');
         box.focus(); fit(); return;
@@ -717,7 +726,7 @@
       case 'read-hung': return show('Your invitation', invitation({card:postedCard()}) +
         button('door','Back to the door') + ' ' + button('close','Back to the game','plain'));
       case 'flyer': return showFlyer();
-      case 'finish': db.hungCard = lastCard(); c.completed = true; save(); paint(); return showChallenge();
+      case 'finish': db.hungCard = lastCard(); c.completed = true; save(); paint(); return showDoor(true);
       case 'town-birthday': {
         let diner = dinerChat();
         if (!diner) { diner = newChat(); db.chats.unshift(diner); }
@@ -742,6 +751,9 @@
   document.addEventListener('visibilitychange', () => { if (document.hidden) stopVoice(); });
   $('#title').textContent = story.title; $('#brief').textContent = story.note;
   window.speechSynthesis?.getVoices();
+  // Render the cover while scripts load, then restore the correct saved screen.
+  opening.hidden=true;
+  $('.game').classList.remove('welcoming');
   fitViewport();
   paint(current().turns.length ? 'end' : 'top');
   save();
