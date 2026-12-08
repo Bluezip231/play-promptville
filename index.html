@@ -31,7 +31,56 @@
       <div id="cover">
         <p class="eyebrow">Welcome to</p>
         <h1 tabindex="-1">Promptville</h1>
-        <img class="panorama" src="art/town.jpg" alt="The diner and market in Promptville">
+        <div class="village">
+          <img class="panorama" src="art/town.jpg" alt="Rose’s Diner, a fountain and a little pie market in Promptville">
+          <svg class="town-life" viewBox="0 0 680 439" aria-hidden="true" focusable="false">
+            <!-- All motion is anchored to the same coordinates as the printed town. -->
+            <g fill="none" stroke="#fff3cc" stroke-width="4" stroke-linecap="round">
+              <path class="steam" d="M480 206q-7-6 0-13t-1-13"/>
+              <path class="steam later" d="M543 202q7-7 0-13t1-13"/>
+              <path class="steam last" d="M606 206q-7-6 0-13t-1-13"/>
+              <path class="ripple" d="M321 326q29 12 59 0" stroke-width="2.4"/>
+            </g>
+            <g fill="#fff4cd">
+              <circle class="drop left" cx="346" cy="279" r="3.3"/>
+              <circle class="drop right" cx="357" cy="281" r="3.3"/>
+              <circle class="drop up" cx="352" cy="272" r="3"/>
+              <path class="glint" d="M281 81l2.4 16 12 2-12 2-2.4 17-2.5-17-12-2 12-2z"/>
+            </g>
+            <g class="flutter">
+              <g class="butterfly" stroke="#433826" stroke-width="2.3" stroke-linejoin="round">
+                <path d="M0 0q-2-10-7-12M0 0q3-9 8-10" fill="none"/>
+                <path class="wing-a" fill="#ffb323" d="M0 3C-22-29-30 4-12 5c-11 12 7 17 12 1z"/>
+                <path class="wing-b" fill="#ffb323" d="M0 3C22-29 30 4 12 5c11 12-7 17-12 1z"/>
+                <path d="M0-3v13" stroke-width="4" stroke-linecap="round"/>
+              </g>
+            </g>
+            <!-- Biscuit takes a short walk, stops for a crumb, and heads home. -->
+            <g class="stroll">
+              <ellipse rx="22" ry="4" fill="#794828" opacity=".2"/>
+              <g class="turn-around">
+                <g fill="none" stroke="#71361c" stroke-linecap="round" stroke-width="3.4">
+                  <path class="foot-a" d="M-6-13V0h7"/>
+                  <path class="foot-b" d="M6-13V0h7"/>
+                </g>
+                <g class="bounce">
+                  <g class="peck" stroke="#133e38" stroke-width="3" stroke-linejoin="round">
+                    <path fill="#c52d1c" d="M6-51q-8-17 3-11 4-14 10 1 12-5 4 12z"/>
+                    <path fill="#fff1cb" d="M-14-34l-17-12q-1 11 6 16l-9-1q7 23 31 23c18 0 26-11 26-25v-9c0-17-23-19-26-2q-2 10-11 10z"/>
+                    <path fill="#ef4323" d="M22-36q10 14-1 12-5-3 1-12z"/>
+                    <path fill="#ffb221" d="M22-44l12 6-12 4z"/>
+                    <circle cx="15" cy="-44" r="2.6" fill="#163a36" stroke="none"/>
+                    <path d="M-17-26q10 17 20 0" fill="none" stroke-linecap="round"/>
+                    <path d="M-2-52l5-25 19 21z" fill="#eead24"/>
+                    <path d="M2-64l10-2" stroke="#b62e21" stroke-width="5"/>
+                    <circle cx="3" cy="-77" r="5" fill="#cf3820" stroke-width="2"/>
+                  </g>
+                </g>
+              </g>
+            </g>
+          </svg>
+          <button type="button" id="motion" data-action="motion" aria-label="Pause town animation" title="Pause town animation"><span aria-hidden="true">Ⅱ</span></button>
+        </div>
         <div class="story-copy">
           <h2>Learn to chat with AI</h2>
           <p>Help your neighbors by asking for something, checking the answer, and telling AI what to change.</p>

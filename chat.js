@@ -448,6 +448,20 @@
     else if (!pizza.hidden) {window.PVPizzaView.close(); paint();}
   }
   const opening=$('#opening');
+  // Respect the device setting on every visit. Motion and music are independent.
+  const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+  let motionOverride=null;
+  function updateMotion(){
+    const moving=motionOverride ?? (!reduced.matches && !db.pauseTown);
+    $('.village').classList.toggle('paused',!moving);
+    $('.village').classList.toggle('opt-in',moving && reduced.matches);
+    const control=$('#motion');
+    control.title=moving?'Pause town animation':'Play town animation';
+    control.setAttribute('aria-label',control.title);
+    control.firstElementChild.textContent=moving?'Ⅱ':'▶';
+  }
+  reduced.addEventListener?.('change',()=>{motionOverride=null;updateMotion();});
+  updateMotion();
   let playing=false;
   function musicLabels(){
     const cover=!$('#cover').hidden;
@@ -616,8 +630,11 @@
     const b = e.target.closest('[data-action]');
     if (!b) return;
     const a = b.dataset.action, c = current();
-    if (a !== 'listen') stopVoice();
+    if (a !== 'listen' && a !== 'motion') stopVoice();
     switch (a) {
+      case 'motion':
+        motionOverride=$('.village').classList.contains('paused');
+        db.pauseTown=!motionOverride;save();updateMotion();return;
       case 'replay-opening':return scene('cover');
       case 'enter':scene('choices');if(!db.quiet)music();return;
       case 'back-stories':return scene('choices');
