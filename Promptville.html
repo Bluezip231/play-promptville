@@ -619,7 +619,7 @@ dialog {overscroll-behavior:contain;scroll-padding-top:78px}
  border:3px solid #143f39;border-radius:25px;background:#fffdf2;color:#153930;
  box-shadow:0 4px 0 #143f39;line-height:1.43;font-size:1.09rem;
 }
-.theatre:has(.actor:nth-child(2).speaking) .line {--speaker:78%}
+
 .theatre .line:before,.stage:has(.actor:nth-child(2).speaking)+.line:before {
  display:block;left:var(--speaker);top:-13px;width:22px;height:22px;
  border:solid #143f39;border-width:3px 0 0 3px;background:#fffdf2;transform:translateX(-50%) rotate(45deg) skew(10deg,10deg);
@@ -2078,6 +2078,7 @@ window.Storybook=(()=>{
       frame(start);
     }
     const text=el.querySelector('.line'),buttons=el.querySelector('.responses');
+    text.style.setProperty('--speaker',stage.children[1].classList.contains(who)?'78%':'22%');
     if(quiz)voiceLabel();
     say(el,quiz||focus);
     buttons.replaceChildren();

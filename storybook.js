@@ -192,6 +192,7 @@ window.Storybook=(()=>{
       frame(start);
     }
     const text=el.querySelector('.line'),buttons=el.querySelector('.responses');
+    text.style.setProperty('--speaker',stage.children[1].classList.contains(who)?'78%':'22%');
     if(quiz)voiceLabel();
     say(el,quiz||focus);
     buttons.replaceChildren();
