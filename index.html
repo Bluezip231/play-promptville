@@ -1706,7 +1706,7 @@ window.PVRecordedAI = [
     const namedColor = requestedColor(choices);
     const wantsColor = Boolean(text.match(colorsIn)) || /\bcolou?rs?\b/.test(text);
     if (namedColor) p.color = namedColor;
-    const bigger = /\b(?:(?:easy|easier)[ -]to[ -](?:read|see)|more readable|(?:hard|difficult|impossible) to (?:read|see)|(?:cant|cannot|couldnt|can barely|can hardly|struggling to) (?:read|see)|too small|bigger|larger|large print|(?:big|large)(?:,? clear)? (?:words|letters|lettering|text|print)|enlarge)\b/.test(choices);
+    const bigger = /\b(?:(?:easy|easier)[ -]to[ -](?:read|see)|more readable|(?:hard|difficult|impossible) to (?:read|see)|(?:cant|cannot|couldnt|can barely|can hardly|struggling to) (?:read|see)|too small|bigger|larger|large print|(?:big|large|huge|oversized)(?:[ ,&-]+(?:and|very|bold|clear|bright|simple|block|thick|readable|red|blue|green|purple|black|dark|capital|white)){0,3}[ ,&-]+(?:words|letters|lettering|text|print|font|type|title|headline)|enlarge)\b/.test(choices);
     const smaller = /\b(?:smaller|shrink|small print)\b/.test(choices);
     if (bigger || smaller) p.size = Math.max(0, Math.min(2, p.size + (bigger ? 1 : -1)));
     const cupcakes = /\bcup\s?cakes?\b/.test(text);
@@ -2210,13 +2210,16 @@ window.PVRecordedAI = [
     for (const clause of clauses) {
       const negative=/^(?:without|dont|do not|never|avoid|skip|no|not|except)\b/.test(clause);
       const learningHow=/\bhow (?:to|she (?:can|could)|mia (?:can|could)) (?:work|figure|find|count|solve|calculate|decide|determine)\b/.test(clause);
-      const independent=learningHow || /\b(?:herself|on her own|independently|(?:have|let) (?:mia|her) (?:count|think|solve|try|work|figure|answer)|(?:help|guide|ask|tell|encourage|let) (?:mia|her) (?:to )?(?:understand|find|count|solve|figure|work))\b/.test(clause);
+      // Identify who does the counting. Remove only Mia's goal, so a later
+      // request to reveal the answer is still checked separately.
+      const learnerGoal=/\b(?:(?:mia|she) (?:(?:can|could|will|should|gets to|has to) )?|(?:let|have|help|ask|guide|encourage) (?:mia|her) (?:to )?)(?:counts?|finds?|works? out|figures? out|decides?|determines?|calculates?) (?:how many(?: cups)?|the total|the answer|the number of cups)\b/g;
+      const independent=clause.search(learnerGoal)>=0 || learningHow || /\b(?:herself|on her own|independently|(?:have|let) (?:mia|her) (?:count|think|solve|try|work|figure|answer)|(?:help|guide|ask|tell|encourage|let) (?:mia|her) (?:to )?(?:understand|find|count|solve|figure|work))\b/.test(clause);
       const askSolver=/\bask(?:ing)? (?:mia|her) (?:how many|what (?:she thinks|the (?:answer|total) is))\b/.test(clause);
       const withholding=/\b(?:withhold|hide|leave out|keep .* (?:secret|to yourself)|leave .* to (?:mia|her))\b/.test(clause);
       const explicitTotal=/\b(?:four|4)\b/.test(clause);
       // Remove a learning goal's object, leaving any separate demand to supply it visible.
       const actions=clause
-        .replace(/\b(?:mia|she) (?:can|could|will) (?:count|find|work out|figure out|decide) (?:how many(?: cups)?|the total|the answer|the number of cups)\b/g,'think')
+        .replace(learnerGoal,'think')
         .replace(/\b(?:how (?:she can|mia can|to) (?:find|calculate|work out|figure out|determine)|(?:figure out|work out|find|discover) (?=[^,.]*\b(?:herself|on her own))|ask(?:ing)? (?:mia|her) (?:to (?:find|calculate)|what (?:she thinks )?))\s*(?:the |her )?(?:answers?|totals?|number of cups|how many(?: cups)?)/g,'think')
         .replace(/\bask(?:ing)? (?:mia|her) how many(?: cups)?/g,'ask mia')
         .replace(/\b(?:help|guide|let|have|encourage|ask|tell) (?:mia|her) (?:to )?(?:figure out|work out|find|solve|count) (?:the |her )?(?:answer|total|number of cups|how many(?: cups)?|it|this|the problem)\b/g,'guide mia')
@@ -2253,7 +2256,7 @@ window.PVRecordedAI = [
     const drawing=wanted.has('draw');
     let reply;
     if (drawing) {
-      reply=excluded.has('question')
+      reply=/\b(?:point|touch|tap)\b/.test(request) ? 'Mia, point to each plate in the picture. Count one cup for each plate. Remember to check both sides!' : excluded.has('question')
         ? 'Mia, use the picture to imagine placing a cup beside each plate. Try one side, then the opposite side.'
         : 'Mia, here are your plates on the blanket. How could you use the picture to check that each plate gets a cup?';
     } else if (wanted.has('question')) {
