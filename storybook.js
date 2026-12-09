@@ -31,7 +31,7 @@ window.Storybook=(()=>{
       ['Biscuit','They came! And nobody’s in pajamas. Save a seat beside me, will you?']
     ],
     posterEnd:[
-      ['Rose','Our new poster is up. Mia, someone just asked about your cookies!'],
+      ['Rose','Saturday at 10 AM in the park. That matches my note! Mia, someone wants your cookies!'],
       ['Mia','My first customer! I’m saving the one shaped like a heart for you.']
     ],
     pizzaEnd:[

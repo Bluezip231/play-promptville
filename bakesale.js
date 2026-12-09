@@ -76,7 +76,7 @@
       if (old.time !== p.time) changes.push('changed the start time to ' + p.time);
       if (old.day !== p.day) changes.push('moved the sale to ' + p.day);
     }
-    const message = old ? 'I ' + changes.join(' and ') + '.' : bigger ? 'I used the biggest letters so people can read it from the bench. Check the day and time against Rose’s note.' : 'Here’s your poster for the park. What would you change?';
+    const message = old ? 'I ' + changes.join(' and ') + '.' : bigger ? 'I used the biggest letters so people can read it from the bench.' : 'Here’s your poster for the park. What would you change?';
     return {kind:'poster', text: question ? (old ? message + ' ' : '') + question : message, state};
   }
   // Follow the visible edits, including undo, without putting images or duplicate history in storage.
