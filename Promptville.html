@@ -669,6 +669,12 @@ dialog {overscroll-behavior:contain;scroll-padding-top:78px}
 .practice :is(button,textarea,summary) {scroll-margin-block:82px 12px}
 .practice .panel-head {gap:4px}
 .practice h3,.practice .compare>div {scroll-margin-top:86px}
+
+/* Keep both answers inside the small-phone play area at large text sizes. */
+@media (max-height:610px) {
+  #pizza-board {padding-block:4px;margin-bottom:5px}
+  #pizza-picks {margin-top:5px}
+}
 </style>
 </head>
 <body>
