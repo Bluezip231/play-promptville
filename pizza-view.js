@@ -4,7 +4,7 @@
   const chatFields = ['draft','reply','lastPrompt','feedback'];
   function startPicnic() { H.edit(data.round, chatFields, () => F.startPicnic(data)); }
   const $=s=>document.querySelector(s);
-  const key='promptville.pizza.v1';
+  const R=window.PVRounds, key=window.PVPlayer.key('promptville.pizza.v1');
   let data=F.initial();
   function read(){
     try {
@@ -30,6 +30,22 @@
     data.round=data.otherRound||F.newRound(old.index);
     data.otherRound=old;
     if(picnic&&data.round.phase!=='picnic')startPicnic();
+  }
+  function enterRound(){
+    const r=data.round, picnic=r.phase==='picnic';
+    R.start(r,picnic?'picnic':'pizza',!!(r.pieces||r.lastPrompt||r.picnicComplete||['practice','done'].includes(r.phase)));
+  }
+  function choosePair(){
+    const r=data.round;
+    if(!r.roundId || r.pairChosen) return;
+    const harder=R.level(r,'pizza')==='Harder';
+    const shown=(r.pair||[]).map(([n,d])=>n/d);
+    const candidates=harder?[3,4]:[0,1,2];
+    const available=candidates.filter(i=>!F.questions[i].choices.every(s=>{
+      const [n,d]=s.split('/').map(Number);return shown.includes(n/d);
+    }));
+    r.index=available.includes(r.index)?r.index:available[0]??r.index;
+    r.pairChosen=true;
   }
   function route(picnic){
     history.replaceState(null,'',location.pathname+location.search+(picnic?'#picnic':'#fractions'));
@@ -83,13 +99,13 @@
   const observer=new IntersectionObserver(entries=>{
     const r=data.round;
     if(!root.hidden && (r.phase==='practice'||r.phase==='picnic') && r.hint && !r.hint.seen && entries.some(e=>e.isIntersecting && e.intersectionRatio>=0.5)){
-      r.hint.seen=true;r.helped=true;save();
+      R.help(r);r.hint.seen=true;r.helped=true;save();
     }
   },{root:section,threshold:0.5});
   // The existing homework totals track help a player chooses to use.
   $('#pizza-coach').addEventListener('toggle', e => {
     if (e.target.open && ['practice','picnic'].includes(data.round.phase)) {
-      data.round.helped = true;
+      R.help(data.round);data.round.helped = true;
       save();
     }
   }, true);
@@ -102,8 +118,11 @@
     $('#pizza-who').textContent=picnic?'Mia asks':lesson?'Your grandkid asks':'Your turn';
     $('#pizza-title').textContent=picnic?'Mia’s picnic':lesson?'Pizza fractions':done?'Problem solved':'Try one yourself';
     $('#pizza-directions').textContent=picnic ? 'Ask Haven to give Mia a clue. Leave the number of cups for her to figure out.' : lesson
-      ? (r.pieces ? 'Count the colored slices.' : 'Ask Haven to draw a share of this pizza.')
+      ? (r.pieces ? (r.pair.length===1 ? 'Look at the shaded part. Next, try comparing two shares.' : !r.cut && r.pair[0][1]!==r.pair[1][1] ? 'These slices are different sizes. Compare the shaded areas. Then tap Next to try one yourself.' : 'Count the shaded slices of the same size. Then tap Next to try one yourself.') : 'Ask Haven to draw a share of this pizza.')
       : 'Count the colored slices. Which share is larger?';
+    if(picnic) $('#pizza-directions').textContent=R.level(r,'picnic')==='Harder'?
+      'Write a request that lets Mia work out the answer herself.':'Ask for a drawing or one clue. Leave the counting to Mia.';
+    $('#pizza-level').textContent=R.label(r,picnic?'picnic':'pizza');
     $('#pizza-directions').hidden=done || (practice && showingHint) || (picnic && !!r.feedback);
     board.replaceChildren();
     if(lesson) {
@@ -111,7 +130,7 @@
       for(const [n,d] of pair) board.append(plate(n,d,r.cut||d));
     }
     if(r.phase==='practice') {
-      const cuts = q.example==='eight' ? 8 : 10;
+      const cuts = q.cuts || (q.example==='eight' ? 8 : 10);
       for(const choice of q.choices) {
         const [n,d]=choice.split('/').map(Number);
         board.append(plate(n,d,cuts));
@@ -165,7 +184,13 @@
     const round = data.round;
     const fields = round.phase === 'picnic' ? chatFields : ['draft','reply'];
     H.edit(round, fields, () => {
+      const phase=round.phase;
       const part = F.submit(data,words.trim());
+      if(part!==undefined && (phase!=='lesson' || part || round.pieces)) {
+        const step=phase==='picnic'?(part||'clue'):phase==='lesson'?(part||'draw'):(part||'compare');
+        R.attempt(round,step,!part);
+      }
+      if(round.phase==='done'||round.picnicComplete) R.finish(round);
       if (part !== undefined) G.attempt(round, part);
       round.draft = '';
     });
@@ -184,17 +209,18 @@
     save();
   };
   field.onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing && e.keyCode!==229){e.preventDefault();send(field.value);}};
-  $('#pizza-example').onclick=()=>{if(!field.value.trim()){if(data.round.phase==='picnic') data.round.helped=true;field.value=data.round.phase==='picnic'?'Give Mia one clue without telling her how many cups to pack.':'Show me with pizza.';field.oninput();}field.focus();};
+  $('#pizza-example').onclick=()=>{if(!field.value.trim()){R.help(data.round);if(data.round.phase==='picnic') data.round.helped=true;field.value=data.round.phase==='picnic'?'Give Mia one clue without telling her how many cups to pack.':'Show me with pizza.';field.oninput();}field.focus();};
   $('#pizza-next').onclick=()=>{
+    choosePair();
     delete data.round.stuck;
     H.edit(data.round, ['draft','reply'], () => Object.assign(data.round,{phase:'practice',draft:'',reply:'',hint:null,helped:false}));save();render(true);
   };
-  $('#pizza-hint').onclick=()=>{H.edit(data.round, ['reply','feedback'], () => F.askHint(data));save();render(true);};
+  $('#pizza-hint').onclick=()=>{R.help(data.round);H.edit(data.round, ['reply','feedback'], () => F.askHint(data));save();render(true);};
   $('#picnic-start').onclick=()=>{
     const retry=data.round.phase==='picnic';
     select(true);
     if(retry||data.round.picnicComplete)startPicnic();
-    route(true);save();render(true);$('#pizza-title').focus();document.dispatchEvent(new Event('picnic-movie'));
+    enterRound();route(true);save();render(true);$('#pizza-title').focus();document.dispatchEvent(new Event('picnic-movie'));
   };
   $('#picnic-revise').onclick=()=>{
     if(!field.value) field.value=data.round.lastPrompt;
@@ -204,10 +230,12 @@
     const fromPicnic=data.round.phase==='picnic',index=data.round.index;
     select(false);
     if(!fromPicnic||data.round.phase==='done')data.round=F.newRound((index+1)%F.questions.length);
-    route(false);save();render(true);$('#pizza-title').focus();
+    enterRound();route(false);save();render(true);$('#pizza-title').focus();
   };
   window.addEventListener('storage',e=>{if(e.key===key){data=F.initial();read();if(!root.hidden){select(location.hash==='#picnic');render();}}});
   window.PVPizzaView={
+    markHelp(){R.help(data.round);},
+    refresh(){save();render();},
     reportContext(){
       const r = data.round, picnic = r.phase === 'picnic';
       return {game:picnic ? 'picnic' : 'pizza', step:r.stuck?.part || (picnic ? 'clue' : r.phase === 'lesson' ? 'draw' : 'compare')};
@@ -217,7 +245,7 @@
       const r=(data.round.phase==='picnic')===picnic?data.round:data.otherRound;
       return !!r&&!!(r.draft||r.reply||r.phase!=='lesson');
     },
-    open(){const picnic=location.hash==='#picnic';select(picnic);save();root.hidden=false;render();route(picnic);},
+    open(){const picnic=location.hash==='#picnic';select(picnic);enterRound();save();root.hidden=false;render();route(picnic);},
     close(){observer.disconnect();root.hidden=true;},
     reset(){data=F.initial();save();},
     counts(picnic=false){return picnic?data.picnicCounts:data.counts;},

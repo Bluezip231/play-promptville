@@ -4,7 +4,9 @@
   const questions = [
     { choices: ['3/8','1/2'], answer: '1/2', example: 'eight' },
     { choices: ['2/5','3/10'], answer: '2/5', example: 'ten' },
-    { choices: ['3/5','1/2'], answer: '3/5', example: 'ten' }
+    { choices: ['3/5','1/2'], answer: '3/5', example: 'ten' },
+    { choices: ['3/8','5/12'], answer: '5/12', example: 'twenty-four', cuts:24 },
+    { choices: ['5/8','7/12'], answer: '5/8', example: 'twenty-four', cuts:24 }
   ];
   const original = 'My homework asks which is more, 3/4 or 2/3. Can you help me figure out how to compare them?';
   const newRound = (index = 0) => ({ index, phase:'lesson', pieces:0, cut:0, pair:[[1,2],[1,3]],
@@ -112,6 +114,7 @@
   ];
   function startPicnic(data) {
     delete data.round.stuck;
+    delete data.round.roundId; delete data.round.pairChosen;
     Object.assign(data.round, {phase:'picnic', draft:'', reply:'', feedback:'', lastPrompt:'',
       hint:null, helped:false, picnicComplete:false, drawing:false});
   }

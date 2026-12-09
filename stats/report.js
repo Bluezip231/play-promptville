@@ -4,7 +4,34 @@ const stages=['Starting the invitation','Adding party details','Checking the inv
 const custom=location.hostname.endsWith('.ishawver.com');
 if(custom){$('home').href='https://learn.ishawver.com/';$('play').href='https://promptville.ishawver.com/'}
 $('mine').href=$('play').href+'#progress';
-function render({rows,visits}){
+const roundReport=$('round-report');
+const gameStats='<p><a href="'+$('play').href+'#round-stats">Open my round graphs in the game</a></p>';
+let shared={}, connection='',feedNote='Showing the AI examples saved with this edition.';
+function drawRounds(){
+ const ai=PVCharts.recordedAI();
+ const note=document.createElement('p');
+ note.textContent=feedNote+' Shared human rounds come from people who chose to share in the last 28 days. AI runs can be older. Small groups and repeat scores cannot prove someone learned.';
+ const opened=new Map([...roundReport.querySelectorAll('details>summary')].map(x=>[x.textContent.split(' (')[0],x.parentElement.open]));
+ roundReport.innerHTML=(custom?'':PVCharts.personal())+PVCharts.graphs([],ai,'Shared human rounds and recorded AI play',shared)+connection+gameStats;
+ roundReport.prepend(note);
+ for(const el of roundReport.querySelectorAll('details>summary')){const key=el.textContent.split(' (')[0];if(opened.has(key))el.parentElement.open=opened.get(key);}
+}
+drawRounds();
+if(custom||location.hostname==='bluezip231.github.io'){
+ fetch('https://bluezip231.github.io/play-promptville/ai-runs.json',{credentials:'omit',referrerPolicy:'no-referrer',cache:'no-store'})
+ .then(r=>{if(!r.ok)throw Error();return r.json()}).then(rows=>{
+   if(!Array.isArray(rows))return;
+   const fresh=PVCharts.observations(rows.slice(-104),'ai');
+   if(!fresh.length)return;
+   window.PVRecordedAI=PVCharts.observations([...PVCharts.recordedAI(),...fresh],'ai');
+   const dates=fresh.map(r=>r.observation.match(/\d{4}-\d{2}-\d{2}/)?.[0]).filter(Boolean).sort();
+   feedNote='Includes scheduled AI checks'+(dates.length?' through '+dates.at(-1):'')+'.';
+   drawRounds();
+ }).catch(()=>{});
+}
+function render({rows,visits,humanRounds}){
+ shared=humanRounds&&typeof humanRounds==='object'?humanRounds:{};
+ drawRounds();
  const sum=f=>rows.reduce((n,r)=>n+(f(r)?Number(r.n):0),0);
  const turns=f=>sum(r=>r.kind==='turn'&&f(r));
  const all=visits.find(v=>v.lesson===-1)?.starts||0;
@@ -36,6 +63,7 @@ function render({rows,visits}){
  box('Weeks starting Monday','<small>UTC · First and last weeks may be partial. Includes repeat tries.</small>'+weeks.map(w=>bar(w+' · tries that moved forward',turns(r=>r.week===w&&r.score>0),turns(r=>r.week===w))).join(''));
 }
 function unavailable(){
+ connection='<p>Shared data is unavailable here.</p>';drawRounds();
  document.querySelector('h1').textContent='Your progress and game tests';
  $('intro').textContent='See what you’ve finished and how the game held up when we tried different ways of asking for help.';
  $('status').textContent='Group totals aren’t connected here. Your game saves progress in this browser.';
@@ -52,8 +80,8 @@ if(window.checkedRuns){
 }
 if(!custom){
  try{
-  const data=JSON.parse(localStorage.getItem('promptville.birthday.v1')||'{}');
-  const pizza=JSON.parse(localStorage.getItem('promptville.pizza.v1')||'{}');
+  const data=JSON.parse(localStorage.getItem(PVPlayer.key('promptville.birthday.v1'))||'{}');
+  const pizza=JSON.parse(localStorage.getItem(PVPlayer.key('promptville.pizza.v1'))||'{}');
   const wins=a=>Array.isArray(a)?a.reduce((n,v)=>n+(Number.isSafeInteger(v)?v:0),0):0;
   const scores=[false,true].map(bake=>(data.chats||[]).filter(c=>(c.story==='bake')===bake&&c.reached).length).concat(wins(pizza.counts),wins(pizza.picnicCounts));
   if(scores.some(Boolean)){

@@ -1,137 +1,87 @@
 <!doctype html>
 <html lang="en">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#fbf4e4">
-  <title>Promptville · Learn to chat with AI</title>
-  <style>
-    :root {
-      color-scheme: light;
-      background: #fbf4e4;
-      color: #243833;
-      font-family: system-ui, sans-serif;
-      line-height: 1.5;
-    }
-    * { box-sizing: border-box; }
-    body { margin: 0; overflow-wrap: anywhere; }
-    main {
-      max-width: 44rem;
-      margin-inline: auto;
-      padding: clamp(12px, 5vw, 2rem);
-    }
-    header { text-align: center; }
-    h1, h2 {
-      margin: 0;
-      color: #114f49;
-      font-family: Georgia, serif;
-      line-height: 1.12;
-    }
-    h1 {
-      margin-block: .12em .22em;
-      font-size: min(13vw, clamp(1.55rem, 1.2rem + 5.8vw, 4.25rem));
-      letter-spacing: -.04em;
-    }
-    .town {
-      display: block;
-      width: 100%;
-      height: auto;
-      border: 1px solid #a29370;
-      padding: .2rem;
-      background: #fffbf1;
-    }
-    header p {
-      max-width: 32rem;
-      margin: .75rem auto;
-      font-size: 1.2rem;
-    }
-    nav {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: .25rem;
-    }
-    a {
-      display: inline-flex;
-      justify-content: center;
-      align-items: center;
-      min-height: 48px;
-      padding: .5rem 1rem;
-      color: #114f49;
-      font-size: 1.2rem;
-      font-weight: 650;
-      text-underline-offset: .18em;
-    }
-    .play {
-      width: min(100%, 23rem);
-      min-height: 56px;
-      background: #095953;
-      color: white;
-      border-radius: .65rem;
-      font-size: 1.4rem;
-      text-decoration: none;
-    }
-    .play:hover { background: #064640; }
-    a:focus-visible { outline: 3px solid #873717; outline-offset: 3px; }
-    section {
-      margin-block: 1.25rem;
-      padding-top: 1rem;
-      border-top: 3px double #938468;
-    }
-    h2 { font-size: 1.75rem; }
-    ul {
-      margin: .5rem 0 0;
-      padding-inline-start: min(1.35rem, 7vw);
-      overflow-wrap: anywhere;
-      font-size: 1.15rem;
-    }
-    li { padding: .65rem 0 .65rem .15rem; }
-    li + li { border-top: 1px solid #d5cbb5; }
-    li::marker { color: #97502f; }
-    ul {list-style:none;padding:0}
-    li a {display:block;padding:.55rem .25rem;text-decoration:none;font-weight:400}
-    li strong {display:block;text-decoration:underline;text-underline-offset:.2em;margin-bottom:.25rem}
-    li strong::after {content:" →"}
-    li a:hover {background:#edf3e9}
-    details {padding:1rem 0;font-size:1.1rem}
-    summary {cursor:pointer;color:#114f49;font-weight:650;padding:.75rem 0}
-  </style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#faf8ef">
+<title>Learn with Isaiah · Practice AI through games</title>
+<style>
+*{box-sizing:border-box}
+:root{font:115%/1.52 system-ui,sans-serif;color:#203a35;background:#faf8ef;overflow-wrap:anywhere}
+body{margin:auto;max-width:66rem;padding:0 clamp(.85rem,4vw,3rem)}
+.mast,footer,nav,.filters{display:flex;align-items:center;flex-wrap:wrap;gap:.6rem}
+.mast,footer{justify-content:space-between;padding:1rem 0;border-bottom:1px solid #becac0}
+.brand{font:bold 1.35rem Georgia,serif;color:#114c43}
+.mark{display:inline-grid;place-items:center;background:#12594e;color:#fff;border-radius:50%;width:2rem;height:2rem;margin-right:.35rem}
+small,.label{font-size:.86rem;color:#465e56}
+.label{font-weight:750;letter-spacing:.07em;text-transform:uppercase}
+h1,h2,h3{font-family:Georgia,serif;color:#104e44;line-height:1.08;margin:.35em 0}
+h1{font-size:clamp(2.1rem,7vw,4.6rem);letter-spacing:-.04em}
+h2{font-size:clamp(1.65rem,4vw,2.2rem)}
+p{margin:.55rem 0 1rem;max-width:54ch}
+.hero{display:grid;grid-template-columns:1fr 1.07fr;align-items:center;gap:2rem;padding:2rem 0}
+.town{width:100%;height:auto;border-radius:1rem;display:block}
+a,button,summary{color:#07564a;cursor:pointer;font:inherit;font-weight:650;text-underline-offset:.22em}
+nav a,button,summary{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:.48rem .9rem}
+nav a:first-child{background:#09584e;color:white;border-radius:.65rem;text-decoration:none;min-width:7rem}
+a:focus-visible,button:focus-visible,summary:focus-visible{outline:3px solid #a53d12;outline-offset:4px}
+section{border-top:1px solid #becac0;padding:1.25rem 0}
+button{background:transparent;border:1px solid #648079;border-radius:2rem}
+button[aria-pressed=true]{background:#174f46;color:white}
+ul{list-style:none;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.9rem}
+li a{display:grid;grid-template-columns:5rem 1fr;gap:1rem;align-items:center;background:#fff;border:1px solid #c9d3c9;border-radius:.85rem;padding:1rem;height:100%;text-decoration:none;font-weight:400;color:#243b37}
+li a:hover,button:hover{border-color:#07564a;box-shadow:0 0 0 1px #07564a}
+li img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:.55rem}
+li strong{display:block;color:#07564a;text-decoration:underline;text-underline-offset:.18em;margin-bottom:.25rem}
+li strong:after{content:' →'}
+details{border-bottom:1px solid #ccd5cc;padding:.3rem 0}
+summary{display:list-item;padding:.7rem .1rem}
+[hidden]{display:none!important}
+footer{margin:1rem 0 2rem;border:0}
+@media(max-width:46rem){.hero,ul{grid-template-columns:minmax(0,1fr)}.hero{gap:.9rem;padding:1.2rem 0}.town{order:-1;height:clamp(5rem,18vh,10rem);object-fit:cover;object-position:center 53%}.mast small{display:none}li a{grid-template-columns:3.6rem 1fr;padding:.85rem;gap:.7rem}}
+@media(max-width:16rem){li a{grid-template-columns:minmax(0,1fr)}li img{width:3rem}nav a,button{max-width:100%}}
+</style>
 </head>
 <body>
-  <main>
-    <header>
-      <h1 aria-label="Promptville">Prompt<wbr>ville</h1>
-      <img class="town" src="../art/town.jpg" width="1200" height="775"
-           alt="Rose’s Diner and a striped pie stall face the town fountain.">
-      <p>Learn to chat with AI as you help your neighbors through four lessons in one game.</p>
-      <nav aria-label="Promptville links">
-        <a class="play" id="play" href="../">Play</a>
-        <a id="results" href="../stats/">Results</a>
-      </nav>
-    </header>
-    <section aria-labelledby="lessons">
-      <h2 id="lessons">Pick a story</h2>
-      <ul>
-        <li><a href="../#story-invite"><strong>Give AI the right details</strong>Make Biscuit’s birthday invitation. Check the party time before you hang it up.</a></li>
-        <li><a href="../#story-poster"><strong>Ask AI for changes</strong>Make Rose’s bake sale poster easy to read from across the park.</a></li>
-        <li><a href="../#story-pizza"><strong>Ask for an explanation</strong>Compare fractions with pizza slices. Ask for a picture when the numbers get tricky.</a></li>
-        <li><a href="../#story-picnic"><strong>Ask for just a hint</strong>Help Mia pack a picnic. Give her a clue so she can do the counting.</a></li>
-      </ul>
-    </section>
-    <details><summary>Never used AI before?</summary>
-      <p>Start with Biscuit. Type what you want in your own words. If something looks wrong, ask for one change. You can try again as often as you like.</p>
-      <p>Practice Haven has prepared replies for these stories. Use the pretend details in the game. You don’t need an account.</p>
-    </details>
-    <details><summary>Try it outside the game</summary>
-      <p>Open an AI chat you already use. Try “Help me plan a family lunch. Ask me what you need to know first.” Then ask it to turn the plan into a shopping list. Check the quantities yourself.</p>
-    </details>
-  </main>
-  <script>
-    if (location.hostname === 'learn.ishawver.com') {
-      document.getElementById('play').href = 'https://promptville.ishawver.com/';
-      for(const a of document.querySelectorAll('li a')) a.href='https://promptville.ishawver.com/'+a.hash;
-      document.getElementById('results').href = 'https://stats.ishawver.com/';
-    }
-  </script>
-</body>
-</html>
+<div class="mast"><span class="brand"><span class="mark" aria-hidden="true">i</span>Learn with Isaiah</span><small>Free learning games</small></div>
+<main aria-label="Game library">
+<!-- Add each future game as a sibling article with its own title and lessons. -->
+<article aria-labelledby="game-title">
+<header class="hero">
+<div><div class="label">Practice using AI</div>
+<h1 id="game-title">Prompt<wbr>ville</h1>
+<p>Try your own words in a practice chat. Help Rose plan a party or give Mia a homework hint.</p>
+<nav aria-label="Promptville"><a id="play" href="../">Play</a><a id="results" href="../stats/">Results</a></nav>
+<p><small>Free · No account · Four lessons in one game</small></p></div>
+<img class="town" src="../art/town.jpg" width="1200" height="775" alt="Rose’s Diner and the pie stall face the fountain in Promptville.">
+</header>
+<section aria-labelledby="lessons"><h2 id="lessons">What would you like to learn?</h2>
+<p>Start anywhere. If you’re new to AI, try the birthday invitation first.</p>
+<div class="filters" role="group" aria-label="Show lessons about" hidden><button aria-pressed="true" data-topic="all">All four</button><button aria-pressed="false" data-topic="make">Make something</button><button aria-pressed="false" data-topic="help">Help with homework</button></div>
+<ul id="stories">
+<li data-kind="make"><a href="../#story-invite"><img src="../art/party.jpg" alt=""><span><strong>Give AI the right details</strong>Make Biscuit’s birthday invitation. Can you keep the guests from arriving at 3 in the morning?</span></a></li>
+<li data-kind="make"><a href="../#story-poster"><img src="../art/stall.jpg" alt=""><span><strong>Ask AI for changes</strong>Fix Rose’s bake sale poster. Keep the date and make the letters big enough to read across the park.</span></a></li>
+<li data-kind="help"><a href="../#story-pizza"><img src="../art/thinking.jpg" alt=""><span><strong>Ask for an explanation</strong>Compare fractions with pizza slices. Ask for a picture when the numbers get tricky.</span></a></li>
+<li data-kind="help"><a href="../#story-picnic"><img src="../art/helping.jpg" alt=""><span><strong>Ask for just a hint</strong>Help Mia pack a picnic. Give her a clue so she gets to figure out the answer.</span></a></li>
+</ul></section>
+<section><h2>Take the skill with you</h2>
+<details><summary>Never used AI before?</summary><p>Type what you want as if you were asking a friend. Read the reply and tell it what to change. Practice Haven uses prepared replies, so use the pretend details in the stories. A real AI can also make mistakes.</p></details>
+<details><summary>Try it outside the game</summary><p>In an AI chat, try “Help me plan a family lunch. Ask me what you need to know first.” Then ask for a shopping list. Check that the amounts make sense for your guests.</p></details>
+<details><summary>Playing together on one phone?</summary><p>Take turns being the person who types. Let the other person check the answer. Then swap roles and try a new story. Use made-up details and keep personal information out of the chat.</p></details>
+</section></article></main>
+<footer><strong>Made by Isaiah Shawver</strong><small>Practice at your own pace.</small></footer>
+<script>
+for(const filters of document.querySelectorAll('.filters')){
+filters.hidden=false;
+filters.addEventListener('click',e=>{
+ const b=e.target.closest('button');if(!b)return;
+ for(const choice of filters.querySelectorAll('button'))choice.setAttribute('aria-pressed',String(b===choice));
+ for(const lesson of filters.closest('section').querySelectorAll('li[data-kind]'))lesson.hidden=b.dataset.topic!=='all'&&lesson.dataset.kind!==b.dataset.topic;
+});
+}
+if(location.hostname==='learn.ishawver.com'){
+ document.getElementById('play').href='https://promptville.ishawver.com/';
+ for(const a of document.querySelectorAll('#stories a'))a.href='https://promptville.ishawver.com/'+a.hash;
+ document.getElementById('results').href='https://stats.ishawver.com/';
+}
+</script></body></html>

@@ -79,8 +79,8 @@
 
     // A family role introduces the recipient, even in a short follow-up with no "for".
     const family = rest.match(/(?:^\s*|(?:\bfor|\bto|[,;])\s+)(?:my|our|your)\s+(?:granddaughter|grandson|grandchild|daughter|son|niece|nephew)\b(?![’']s\b)(?:\s+(?:named\s+|called\s+)?)?([^|,;.!?]*?)(?=\s*\b(?:instead|please|on|at|in|who|and|this|next)\b|[|,;.!?]|$)/iu);
-    const personMatch = rest.match(/\b(?:(?:change|switch|set|update)\s+(?:(?:the|her|his|their)\s+)?name\s+to|(?:her|his|their)\s+name\s+is)\s+([^|,;.!?]+?)(?=\s+(?:instead|please|on|at|and)\b|[|,;.!?]|$)/iu)
-      || rest.match(/\b(?:for\s+|(?:it[’']s|it is)\s+for\s+)(?!a birthday|the party)([^|,;.!?]+?)(?=\s+(?:instead|on|at|in|this|next|please|and)\b|[|,;.!?]|$)/i)
+    const personMatch = rest.match(/\b(?:(?:change|switch|set|update)\s+(?:(?:the|her|his|their)\s+)?name\s+to|(?:her|his|their|the|birthday)\s+name\s+(?:is|should be))\s+([^|,;.!?]+?)(?=\s+(?:instead|please|on|at|and)\b|[|,;.!?]|$)/iu)
+      || rest.match(/\b(?:for\s+|(?:it[’']s|it is)\s+for\s+)(?!a birthday|the party)([^|,;.!?]+?)(?=\s+(?:instead|on|at|in|this|next|please|and|for(?=\s*\|))\b|[|,;.!?]|$)/i)
       || rest.match(/(?:^|\s)([\p{L}][\p{L} '-]*?)[’']s birthday/iu)
       || rest.match(/\b(?:make|write|give)\s+([\p{L}][\p{L} ’'-]*?)\s+(?:a|an)\s+(?:birthday\s+)?invit/iu);
     if (family || personMatch) {
@@ -102,7 +102,7 @@
       if (previous.ask === 'person') facts.person = simple;
       if (previous.ask === 'place' || (previous.ask === 'details' && /\b(?:house|hall|park|library|diner|cafe|garden|school|home)\b/i.test(simple))) facts.place = simple;
     }
-    const rename = /\bname\s+(?:to|is)\b/i.test(rest) && !family;
+    const rename = /\bname\s+(?:to|is|should be)\b/i.test(rest) && !family;
     return { facts, time, rename, unnamedGuest: Boolean(family && !facts.person) };
   }
 

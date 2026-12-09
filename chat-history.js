@@ -1,6 +1,6 @@
 (() => {
   'use strict';
-  const key = 'promptville.keepChats';
+  const key = window.PVPlayer.key('promptville.keepChats');
   const hiddenTurns = new WeakSet();
   const retainedFields = new WeakMap();
   let choice = true, visitOnlyChoice = false;

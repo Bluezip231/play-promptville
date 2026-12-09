@@ -682,7 +682,23 @@ dialog {overscroll-behavior:contain;scroll-padding-top:78px}
 .confusion-options {display:grid; gap:.45rem}
 .confusion-options button {min-height:48px; text-align:left}
 
+.level-options {min-width:0;margin:1rem 0;padding:.65rem;border:1px solid var(--line)}
+.level-options label {display:flex;align-items:center;justify-content:space-between;gap:.5rem;flex-wrap:wrap;margin:.5rem 0}
+.level-options select {font:inherit;min-height:48px;max-width:100%}
+.round-chart meter {width:100%;height:1.1em;display:block;accent-color:#075854}
+.round-chart {overflow-wrap:anywhere}.round-chart details {margin:.8em 0}.round-chart summary {padding:.65em 0}
+
+#suggest label{display:block;margin:.65rem 0;font-weight:650}
+#suggest select,#suggest textarea{display:block;width:100%;min-width:0;max-width:100%;min-height:48px;padding:.45rem;font:inherit;font-weight:400;border:1px solid #42635d;border-radius:.45rem;background:white;color:#143c37}
+#suggest button{margin:.25rem 0;min-height:48px}
+#suggest-status{font-weight:650}
+
 </style>
+  
+  
+  
+  
+  
   
   
   
@@ -782,6 +798,7 @@ dialog {overscroll-behavior:contain;scroll-padding-top:78px}
         <button data-action="pick" data-story="pizza"><img src="art/helping.jpg" alt=""><span>Ask for an explanation<small>Help with homework using pizza</small></span></button>
 
         <button data-action="pick" data-story="picnic"><img src="art/treats.jpg" alt=""><span>Ask for just a hint<small>Help Mia pack a picnic</small></span></button>
+        <button class="link" data-action="players">Player and difficulty</button>
         <button class="link" data-action="history-choice">Chat history on this device</button>
       </div>
       <div id="guide" hidden>
@@ -832,7 +849,7 @@ dialog {overscroll-behavior:contain;scroll-padding-top:78px}
     <section id="pizza-game" hidden aria-labelledby="pizza-title">
       <div id="pizza-scroll">
         <h1 id="pizza-title" tabindex="-1">Pizza fractions</h1>
-        <blockquote class="note"><strong id="pizza-who"></strong><p id="pizza-note"></p></blockquote>
+        <p class="small" id="pizza-level"></p><blockquote class="note"><strong id="pizza-who"></strong><p id="pizza-note"></p></blockquote>
         <p id="picnic-prompt" hidden></p>
         <div id="pizza-message" hidden>
           <div class="speaker"><img src="art/helping.jpg" width="46" height="46" alt="">Practice Haven</div>
@@ -850,7 +867,7 @@ dialog {overscroll-behavior:contain;scroll-padding-top:78px}
           <div id="pizza-picks" aria-label="Choose the larger fraction"></div>
         </div>
         <div class="pizza-actions">
-          <button id="pizza-next" hidden>Try a different problem</button>
+          <button id="pizza-next" hidden>Next · Try one yourself</button>
           <button id="picnic-revise" hidden>Revise my prompt</button>
           <button id="pizza-hint" class="link" hidden>Give me a hint</button>
           <button id="picnic-start" class="plain" hidden>Help Mia pack a picnic</button>
@@ -879,10 +896,453 @@ dialog {overscroll-behavior:contain;scroll-padding-top:78px}
   </dialog>
   <div id="status" role="status" aria-live="polite" aria-atomic="true"></div>
 <script>
+(() => {
+  'use strict';
+  const token = () => Array.from(crypto.getRandomValues(new Uint8Array(12)), n => n.toString(16).padStart(2,'0')).join('');
+  const valid = id => typeof id === 'string' && /^[0-9a-f]{24}$/.test(id);
+  const indexKey = 'promptville.players.v1', activeKey = 'promptville.currentPlayer';
+  function get(key) { try { return JSON.parse(localStorage.getItem(key)); } catch { return null; } }
+  let ids = get(indexKey);
+  if (!Array.isArray(ids) || !ids.length || !ids.every(valid)) {
+    const legacy = get('promptville.birthday.v1')?.learning?.local?.id;
+    ids = [valid(legacy) ? legacy : token()];
+    try { localStorage.setItem(indexKey, JSON.stringify(ids)); } catch {}
+  }
+  const selected = get(activeKey);
+  const id = ids.includes(selected) ? selected : ids[0];
+  // Keep the original keys for the first town. Every tab retains its own save destination.
+  const key = name => id === ids[0] ? name : name + '.' + id;
+  function switchPlayer(next) {
+    const latest = get(indexKey) || ids;
+    if (next === 'new') {
+      next = token();
+      latest.push(next);
+      localStorage.setItem(indexKey, JSON.stringify(latest));
+    }
+    if (!latest.includes(next)) return;
+    localStorage.setItem(activeKey, JSON.stringify(next));
+    history.replaceState(null, '', location.pathname + location.search);
+    location.reload();
+  }
+  window.PVPlayer = {id, key, get, token, ids, switchPlayer};
+})();
+
+</script>
+<script>
+// Fictional browser visits. See PHONE_CHECKS.md for the method and limitations.
+window.PVRecordedAI = [
+  {
+    "v": 1,
+    "id": "dec8-0invite",
+    "source": "ai",
+    "game": "birthday",
+    "level": "Beginner",
+    "first": 1,
+    "done": true,
+    "steps": {
+      "start": [
+        0,
+        1
+      ],
+      "person": [
+        1,
+        3
+      ]
+    },
+    "observation": "Workshop phone trial 2026-12-08"
+  },
+  {
+    "v": 1,
+    "id": "dec8-0picnic",
+    "source": "ai",
+    "game": "picnic",
+    "level": "Harder",
+    "first": 0,
+    "done": true,
+    "steps": {
+      "clue": [
+        1,
+        2
+      ]
+    },
+    "observation": "Workshop phone trial 2026-12-08"
+  },
+  {
+    "v": 1,
+    "id": "dec8-1invite",
+    "source": "ai",
+    "game": "birthday",
+    "level": "Harder",
+    "first": 1,
+    "done": true,
+    "steps": {
+      "start": [
+        0,
+        1
+      ],
+      "day": [
+        0,
+        1
+      ],
+      "person": [
+        0,
+        1
+      ]
+    },
+    "observation": "Workshop phone trial 2026-12-08"
+  },
+  {
+    "v": 1,
+    "id": "dec8-1picnic",
+    "source": "ai",
+    "game": "picnic",
+    "level": "Beginner",
+    "first": 0,
+    "done": true,
+    "steps": {
+      "clue": [
+        1,
+        2
+      ]
+    },
+    "observation": "Workshop phone trial 2026-12-08"
+  },
+  {
+    "v": 1,
+    "id": "dec8-1pizza",
+    "source": "ai",
+    "game": "pizza",
+    "level": "Harder",
+    "first": null,
+    "done": false,
+    "steps": {
+      "draw": [
+        0,
+        6
+      ],
+      "slices": [
+        3,
+        3
+      ]
+    },
+    "observation": "Workshop phone trial 2026-12-08"
+  },
+  {
+    "v": 1,
+    "id": "dec8-2invite",
+    "source": "ai",
+    "game": "birthday",
+    "level": "Beginner",
+    "first": 1,
+    "done": true,
+    "steps": {
+      "start": [
+        0,
+        1
+      ],
+      "details": [
+        0,
+        1
+      ],
+      "time": [
+        0,
+        1
+      ],
+      "place": [
+        0,
+        1
+      ]
+    },
+    "observation": "Workshop phone trial 2026-12-08"
+  },
+  {
+    "v": 1,
+    "id": "dec8-2picnic",
+    "source": "ai",
+    "game": "picnic",
+    "level": "Harder",
+    "first": 0,
+    "done": true,
+    "steps": {
+      "clue": [
+        1,
+        2
+      ]
+    },
+    "observation": "Workshop phone trial 2026-12-08"
+  },
+  {
+    "v": 1,
+    "id": "dec8-2pizza",
+    "source": "ai",
+    "game": "pizza",
+    "level": "Beginner",
+    "first": 1,
+    "done": true,
+    "steps": {
+      "draw": [
+        0,
+        2
+      ],
+      "compare": [
+        0,
+        1
+      ]
+    },
+    "observation": "Workshop phone trial 2026-12-08"
+  },
+  {
+    "v": 1,
+    "id": "dec8-2poster",
+    "source": "ai",
+    "game": "bake",
+    "level": "Harder",
+    "first": 1,
+    "done": true,
+    "steps": {
+      "start": [
+        0,
+        1
+      ],
+      "size": [
+        0,
+        1
+      ]
+    },
+    "observation": "Workshop phone trial 2026-12-08"
+  },
+  {
+    "v": 1,
+    "id": "dec8-3pizza",
+    "source": "ai",
+    "game": "pizza",
+    "level": "Harder",
+    "first": 1,
+    "done": true,
+    "steps": {
+      "draw": [
+        0,
+        2
+      ],
+      "compare": [
+        0,
+        1
+      ]
+    },
+    "observation": "Workshop phone trial 2026-12-08"
+  },
+  {
+    "v": 1,
+    "id": "dec8-3poster",
+    "source": "ai",
+    "game": "bake",
+    "level": "Beginner",
+    "first": 1,
+    "done": true,
+    "steps": {
+      "start": [
+        0,
+        1
+      ],
+      "size": [
+        0,
+        1
+      ]
+    },
+    "observation": "Workshop phone trial 2026-12-08"
+  }
+];
+
+</script>
+<script>
+(() => {
+  'use strict';
+  const P = window.PVPlayer;
+  const games = {birthday:'Biscuit’s birthday', bake:'Rose’s bake sale', pizza:'Pizza fractions', picnic:'Mia’s picnic'};
+  const levels = ['Beginner','Harder'];
+  const steps = {
+    birthday:{start:'Starting the invitation',person:'Guest name',details:'Party details',day:'Party day',time:'Party time',period:'Morning or afternoon',place:'Meeting place',note:'Sharing the note',check:'Checking the card'},
+    bake:{start:'Starting the poster',size:'Letter size',day:'Sale day',time:'Sale time',color:'Ink color',edit:'Changing the poster'},
+    pizza:{draw:'Drawing a share',slices:'Choosing slices',compare:'Comparing shares',pick:'Giving one answer'},
+    picnic:{clue:'Choosing a clue',total:'Leaving the counting to Mia'}
+  };
+  const agent = new URLSearchParams(location.search).get('agent');
+  const source = agent==='observed-ai' ? 'ai' : navigator.webdriver || agent!==null ? 'test' : 'human';
+  const prefix = 'promptville.round.v1.' + P.id + '.';
+  const memory = new Map();
+  function read(id) {
+    const saved=P.get(prefix+id), live=memory.get(id);
+    return live && (!saved || live.revision>saved.revision) ? live : saved;
+  }
+  function records() {
+    const ids = new Set(memory.keys());
+    try {
+      for (let i=0; i<localStorage.length; i++) {
+        const k=localStorage.key(i);
+        if (k?.startsWith(prefix)) ids.add(k.slice(prefix.length));
+      }
+    } catch {}
+    return [...ids].map(read).filter(Boolean).sort((a,b)=>a.at-b.at || a.id.localeCompare(b.id));
+  }
+  function store(row) {
+    row.revision=(row.revision||0)+1;
+    memory.set(row.id,row);
+    try { localStorage.setItem(prefix+row.id,JSON.stringify(row)); } catch {}
+    if (row.source==='human') window.PVShare?.round?.(row);
+  }
+  const prefKey = game => P.key('promptville.difficulty.'+game);
+  const choices = {};
+  const choice = game => choices[game] || P.get(prefKey(game)) || 'Automatic';
+  function automatic(game) {
+    let level='Beginner', clean=0;
+    for (const r of records().filter(r=>r.game===game && r.source===source)) {
+      if (r.misses>=2) {level='Beginner'; clean=0;}
+      else if (r.done && !r.help && !r.misses) {if (++clean>=2) level='Harder';}
+      else if (r.first!==null) clean=0;
+    }
+    return level;
+  }
+  const next = game => choice(game)==='Automatic' ? automatic(game) : choice(game);
+  function set(game, value) {
+    if (!Object.hasOwn(games,game) || !['Automatic',...levels].includes(value)) return;
+    choices[game]=value;
+    try {localStorage.setItem(prefKey(game),JSON.stringify(value));} catch {}
+    const level=next(game);
+    for (const r of records()) {
+      if (!r.done && !Object.keys(r.steps).length && r.game===game && r.source===source && r.level!==level) {
+        r.level=level;store(r);
+      }
+    }
+  }
+  function start(owner,game,legacy=false) {
+    if (owner.roundId || legacy) return;
+    const id=P.token();
+    owner.roundId=id;
+    store({v:1,id,source,game,shareVisit:window.PVShare?.currentVisit()||null,level:next(game),at:Date.now(),first:null,steps:{},misses:0,help:false,done:false});
+  }
+  function change(owner,update) {
+    const r=read(owner?.roundId);
+    if (!r || r.done || r.source!==source) return;
+    update(r);store(r);
+  }
+  function attempt(owner,part,advance) {
+    change(owner,r=>{
+      if (!Object.hasOwn(steps[r.game],part)) return;
+      const pair=r.steps[part] ||= [0,0];
+      pair[1]++;
+      if (!advance) {pair[0]++;r.misses++;}
+      if (r.first===null && (r.game!=='pizza' || ['compare','pick'].includes(part))) {
+        r.first=Number(advance);
+        const earlier=records().find(old=>old.id!==r.id && old.at<=r.at && old.source===r.source &&
+          old.game===r.game && old.level===r.level && old.first!==null);
+        r.baseline=earlier?.first ?? null;
+      }
+    });
+  }
+  function clear() {
+    for (const r of records()) {try {localStorage.removeItem(prefix+r.id);}catch{}}
+    memory.clear();
+    for (const game of Object.keys(games)) {
+      delete choices[game]; try {localStorage.removeItem(prefKey(game));}catch{}
+    }
+  }
+  const level=(owner,game)=>read(owner?.roundId)?.level || next(game);
+  const label=(owner,game)=>(choice(game)==='Automatic'?'Automatic · ':'This round · ')+level(owner,game);
+  window.PVRounds = {level,label,games,levels,steps,choice,next,set,start,attempt,records,clear,
+    help:owner=>change(owner,r=>{r.help=true;}),
+    finish:owner=>change(owner,r=>{r.done=true;})};
+})();
+
+</script>
+<script>
+(() => {
+  'use strict';
+  const R=window.PVRounds;
+  const bit=x=>x===0||x===1;
+  const count=x=>Number.isSafeInteger(x)&&x>=0;
+  // The input is one observation per round, never one row per render or reload.
+  function observations(rows,source) {
+    const unique=new Map();
+    for(const r of rows || []) {
+      if(!r || r.v!==1 || r.source!==source || typeof r.id!=='string' || !r.id ||
+        !Object.hasOwn(R.games,r.game) || !R.levels.includes(r.level) ||
+        typeof r.done!=='boolean' || !(r.first===null||bit(r.first)) ||
+        !r.steps || typeof r.steps!=='object' || Array.isArray(r.steps) ||
+        (source==='ai' && (typeof r.observation!=='string'||!r.observation.trim()))) continue;
+      if(!Object.entries(r.steps).every(([step,v])=>Object.hasOwn(R.steps[r.game],step) &&
+        Array.isArray(v)&&v.length===2&&v.every(count)&&v[0]<=v[1])) continue;
+      const pairs=Object.entries(r.steps).filter(([key])=>r.game!=='pizza'||['compare','pick'].includes(key));
+      const tries=pairs.reduce((n,[,val])=>n+val[1],0);
+      if((r.first===null)!==(tries===0) || (r.done && !tries) ||
+        (r.baseline!=null && (!bit(r.baseline)||r.first===null)))continue;
+      if (!unique.has(r.id)) unique.set(r.id,r);
+    }
+    return [...unique.values()];
+  }
+  function ratio(label,n,d) {
+    return '<p>'+label+' · '+(d?n+' of '+d+' ('+Math.round(100*n/d)+'%)':'No scored tries yet')+
+      (d?'<meter aria-label="'+label+'" min="0" max="'+d+'" value="'+n+'"></meter>':'')+'</p>';
+  }
+  function summary(rows) {
+    const s={starts:rows.length,finishes:0,first:0,scored:0,paired:0,before:0,later:0,steps:{}};
+    for(const r of rows){
+      if(r.done)s.finishes++;
+      if(bit(r.first)){s.first+=r.first;s.scored++;}
+      if(bit(r.baseline)&&bit(r.first)){s.paired++;s.before+=r.baseline;s.later+=r.first;}
+      for(const [step,[errors,tries]] of Object.entries(r.steps)){
+        const pair=s.steps[step]||=[0,0];pair[0]+=errors;pair[1]+=tries;
+      }
+    }
+    return s;
+  }
+  function validSummary(game,s) {
+    return s && ['starts','finishes','scored','first','paired','before','later'].every(k=>count(s[k])) &&
+      s.finishes<=s.starts && s.scored<=s.starts && s.first<=s.scored && s.paired<=s.scored &&
+      s.before<=s.paired && s.later<=s.paired && s.steps && typeof s.steps==='object' &&
+      Object.entries(s.steps).every(([k,p])=>Object.hasOwn(R.steps[game],k) && Array.isArray(p) &&
+        p.length===2 && p.every(count) && p[0]<=p[1]);
+  }
+  function graphs(humans,ai,title,shared={}) {
+    const buckets=[], totals=[{starts:0,finishes:0},{starts:0,finishes:0}];
+    for(const [game,name] of Object.entries(R.games))for(const level of R.levels){
+      const match=r=>r.game===game&&r.level===level;
+      const bucket=shared[game+'.'+level];
+      const h=validSummary(game,bucket)?bucket:summary(humans.filter(match));
+      const a=summary(ai.filter(match));
+      if(!h.starts && !a.starts)continue;
+      [h,a].forEach((s,i)=>{totals[i].starts+=s.starts;totals[i].finishes+=s.finishes;});
+      let body='';
+      for(const [caption,s] of [['Human play',h],['Recorded AI play',a]]){
+        if(!s.starts){body+='<p>'+(!h.starts&&caption==='Human play'?'No comparable human rounds yet.':'No comparable AI runs yet.')+'</p>';continue;}
+        const mistakes=Object.entries(s.steps).map(([key,[n,d]])=>ratio(R.steps[game][key]+' · mistakes',n,d)).join('');
+        body+='<h4>'+caption+'</h4>'+ratio('Rounds finished out of rounds started',s.finishes,s.starts)+
+          ratio('First scored try moved forward',s.first,s.scored)+mistakes+
+          (s.paired?'<p>Each repeat is paired with that player’s first scored round here.</p>'+
+            ratio('First round in each pair · first try moved forward',s.before,s.paired)+
+            ratio('Repeat round · first try moved forward',s.later,s.paired):
+            '<p>Too few repeat rounds to show a change.</p>');
+      }
+      buckets.push('<details'+(buckets.length?'':' open')+'><summary>'+name+' · '+level+' ('+h.starts+' human, '+a.starts+' AI)</summary>'+body+'</details>');
+    }
+    const overview=totals.map((s,i)=>s.starts?ratio((i?'AI':'Human')+' rounds finished',s.finishes,s.starts):'<p>No '+(i?'AI':'human')+' rounds in this group yet.</p>').join('');
+    return '<section class="round-chart"><h2>'+title+'</h2>'+overview+'<p>Open a lesson below to compare the same difficulty. Each count is a round, so one player can appear more than once.</p><p>A start means a new round was opened. Pizza’s first scored try is its first comparison. Drawing steps have separate mistake counts. Each round can finish once. A mistake is a scored try that did not move the task forward. Help requests are excluded from scored tries.</p>'+
+      (buckets.join('')||'<p>No measured rounds yet.</p><p>No comparable AI runs yet.</p>')+'</section>';
+  }
+  const recordedAI=()=>observations(window.PVRecordedAI,'ai');
+  function personal() {
+    const mine=observations(R.records(),'human');
+    const matched=recordedAI().filter(a=>mine.some(h=>h.game===a.game&&h.level===a.level));
+    return graphs(mine,matched,'Player '+(window.PVPlayer.ids.indexOf(window.PVPlayer.id)+1)+' · rounds on this device');
+  }
+  window.PVCharts={observations,summary,graphs,recordedAI,personal};
+})();
+
+</script>
+<script>
 // A visit lasts one tab. Only fixed categories can leave the game.
 (()=>{
  if(window.PromptvilleOffline || !['promptville.ishawver.com','127.0.0.1'].includes(location.hostname) || navigator.webdriver || location.search.includes('agent'))return;
- const key='pv.share.tab',token=()=>crypto.randomUUID().replaceAll('-','');
+ const key=window.PVPlayer?.key('pv.share.tab') || 'pv.share.tab',token=()=>crypto.randomUUID().replaceAll('-','');
  let visit='',prior=[],failed=false;
  try{visit=sessionStorage.getItem(key)||''}catch{}
  function refresh(){
@@ -897,7 +1357,7 @@ dialog {overscroll-behavior:contain;scroll-padding-top:78px}
   fetch('/api/results',{credentials:'omit',referrerPolicy:'no-referrer'}).then(r=>r.json()).then(x=>{if(visit&&Array.isArray(x.rows))prior=x.rows}).catch(()=>{});
  }
  if(visit)load();
- function ui(){return '<details style="padding:10px;text-align:left;font-size:1rem;line-height:1.5"><summary style="cursor:pointer;padding:12px">Help improve the game (optional)</summary><p>Playing yourself? Share how each try went, hints, ratings, practice choices and screen size group. This helps us pick hints. Totals are public. Your words stay here.</p><p>We use a random tab code. Reports expire after 28 days and daily cleanup. Stop anytime to end future sharing. Please leave this off for automated tests.</p><button type="button" data-sharing class="plain">Share this visit</button><p role="status" data-share-status></p></details>'}
+ function ui(){return '<details style="padding:10px;text-align:left;font-size:1rem;line-height:1.5"><summary style="cursor:pointer;padding:12px">Help improve the game (optional)</summary><p>Playing yourself? Share how each try went, hints, ratings, practice choices and screen size group. New rounds also share difficulty, step counts, completion and first-try results on repeat play. This helps us pick hints. Totals are public. Your words stay here.</p><p>We use a random tab code. Reports expire after 28 days and daily cleanup. Stop anytime to end future sharing. Please leave this off for automated tests.</p><button type="button" data-sharing class="plain">Share this visit</button><p role="status" data-share-status></p></details>'}
  const start=document.querySelector('[data-action="watch-birthday"]');
  start?.insertAdjacentHTML('afterend',ui());refresh();
  document.addEventListener('toggle',refresh,true);
@@ -907,7 +1367,13 @@ dialog {overscroll-behavior:contain;scroll-padding-top:78px}
   try{if(visit)sessionStorage.setItem(key,visit);else sessionStorage.removeItem(key)}catch{}
   if(visit)load();refresh();
  },true);
- window.PVShare={ui,send(stage,kind,score,arm=-1){
+ window.PVShare={ui,currentVisit:()=>visit,round(r){
+  if(!visit || r.shareVisit!==visit || r.source!=='human')return;
+  const body=JSON.stringify({id:r.id,visit,revision:r.revision,game:r.game,level:r.level,source:'human',
+    first:r.first,baseline:r.baseline??null,done:r.done,steps:r.steps});
+  fetch('/api/round',{method:'POST',headers:{'Content-Type':'application/json'},credentials:'omit',referrerPolicy:'no-referrer',keepalive:true,body})
+    .then(res=>{if(!res.ok)throw Error()}).catch(()=>{failed=true;refresh()});
+ },send(stage,kind,score,arm=-1){
   if(!visit)return;
   const body=JSON.stringify({id:token(),visit,device:innerWidth<700?'small':'large',stage,kind,score,arm});
   fetch('/api/play',{method:'POST',headers:{'Content-Type':'application/json'},credentials:'omit',referrerPolicy:'no-referrer',keepalive:true,body}).then(async r=>{if(!r.ok||!(await r.json()).added)throw Error()}).catch(()=>{failed=true;refresh()});
@@ -1053,8 +1519,8 @@ dialog {overscroll-behavior:contain;scroll-padding-top:78px}
 
     // A family role introduces the recipient, even in a short follow-up with no "for".
     const family = rest.match(/(?:^\s*|(?:\bfor|\bto|[,;])\s+)(?:my|our|your)\s+(?:granddaughter|grandson|grandchild|daughter|son|niece|nephew)\b(?![’']s\b)(?:\s+(?:named\s+|called\s+)?)?([^|,;.!?]*?)(?=\s*\b(?:instead|please|on|at|in|who|and|this|next)\b|[|,;.!?]|$)/iu);
-    const personMatch = rest.match(/\b(?:(?:change|switch|set|update)\s+(?:(?:the|her|his|their)\s+)?name\s+to|(?:her|his|their)\s+name\s+is)\s+([^|,;.!?]+?)(?=\s+(?:instead|please|on|at|and)\b|[|,;.!?]|$)/iu)
-      || rest.match(/\b(?:for\s+|(?:it[’']s|it is)\s+for\s+)(?!a birthday|the party)([^|,;.!?]+?)(?=\s+(?:instead|on|at|in|this|next|please|and)\b|[|,;.!?]|$)/i)
+    const personMatch = rest.match(/\b(?:(?:change|switch|set|update)\s+(?:(?:the|her|his|their)\s+)?name\s+to|(?:her|his|their|the|birthday)\s+name\s+(?:is|should be))\s+([^|,;.!?]+?)(?=\s+(?:instead|please|on|at|and)\b|[|,;.!?]|$)/iu)
+      || rest.match(/\b(?:for\s+|(?:it[’']s|it is)\s+for\s+)(?!a birthday|the party)([^|,;.!?]+?)(?=\s+(?:instead|on|at|in|this|next|please|and|for(?=\s*\|))\b|[|,;.!?]|$)/i)
       || rest.match(/(?:^|\s)([\p{L}][\p{L} '-]*?)[’']s birthday/iu)
       || rest.match(/\b(?:make|write|give)\s+([\p{L}][\p{L} ’'-]*?)\s+(?:a|an)\s+(?:birthday\s+)?invit/iu);
     if (family || personMatch) {
@@ -1076,7 +1542,7 @@ dialog {overscroll-behavior:contain;scroll-padding-top:78px}
       if (previous.ask === 'person') facts.person = simple;
       if (previous.ask === 'place' || (previous.ask === 'details' && /\b(?:house|hall|park|library|diner|cafe|garden|school|home)\b/i.test(simple))) facts.place = simple;
     }
-    const rename = /\bname\s+(?:to|is)\b/i.test(rest) && !family;
+    const rename = /\bname\s+(?:to|is|should be)\b/i.test(rest) && !family;
     return { facts, time, rename, unnamedGuest: Boolean(family && !facts.person) };
   }
 
@@ -1346,7 +1812,7 @@ dialog {overscroll-behavior:contain;scroll-padding-top:78px}
 <script>
 (() => {
   'use strict';
-  const key = 'promptville.keepChats';
+  const key = window.PVPlayer.key('promptville.keepChats');
   const hiddenTurns = new WeakSet();
   const retainedFields = new WeakMap();
   let choice = true, visitOnlyChoice = false;
@@ -1578,7 +2044,9 @@ dialog {overscroll-behavior:contain;scroll-padding-top:78px}
   const questions = [
     { choices: ['3/8','1/2'], answer: '1/2', example: 'eight' },
     { choices: ['2/5','3/10'], answer: '2/5', example: 'ten' },
-    { choices: ['3/5','1/2'], answer: '3/5', example: 'ten' }
+    { choices: ['3/5','1/2'], answer: '3/5', example: 'ten' },
+    { choices: ['3/8','5/12'], answer: '5/12', example: 'twenty-four', cuts:24 },
+    { choices: ['5/8','7/12'], answer: '5/8', example: 'twenty-four', cuts:24 }
   ];
   const original = 'My homework asks which is more, 3/4 or 2/3. Can you help me figure out how to compare them?';
   const newRound = (index = 0) => ({ index, phase:'lesson', pieces:0, cut:0, pair:[[1,2],[1,3]],
@@ -1686,6 +2154,7 @@ dialog {overscroll-behavior:contain;scroll-padding-top:78px}
   ];
   function startPicnic(data) {
     delete data.round.stuck;
+    delete data.round.roundId; delete data.round.pairChosen;
     Object.assign(data.round, {phase:'picnic', draft:'', reply:'', feedback:'', lastPrompt:'',
       hint:null, helped:false, picnicComplete:false, drawing:false});
   }
@@ -1839,7 +2308,7 @@ dialog {overscroll-behavior:contain;scroll-padding-top:78px}
   const chatFields = ['draft','reply','lastPrompt','feedback'];
   function startPicnic() { H.edit(data.round, chatFields, () => F.startPicnic(data)); }
   const $=s=>document.querySelector(s);
-  const key='promptville.pizza.v1';
+  const R=window.PVRounds, key=window.PVPlayer.key('promptville.pizza.v1');
   let data=F.initial();
   function read(){
     try {
@@ -1865,6 +2334,22 @@ dialog {overscroll-behavior:contain;scroll-padding-top:78px}
     data.round=data.otherRound||F.newRound(old.index);
     data.otherRound=old;
     if(picnic&&data.round.phase!=='picnic')startPicnic();
+  }
+  function enterRound(){
+    const r=data.round, picnic=r.phase==='picnic';
+    R.start(r,picnic?'picnic':'pizza',!!(r.pieces||r.lastPrompt||r.picnicComplete||['practice','done'].includes(r.phase)));
+  }
+  function choosePair(){
+    const r=data.round;
+    if(!r.roundId || r.pairChosen) return;
+    const harder=R.level(r,'pizza')==='Harder';
+    const shown=(r.pair||[]).map(([n,d])=>n/d);
+    const candidates=harder?[3,4]:[0,1,2];
+    const available=candidates.filter(i=>!F.questions[i].choices.every(s=>{
+      const [n,d]=s.split('/').map(Number);return shown.includes(n/d);
+    }));
+    r.index=available.includes(r.index)?r.index:available[0]??r.index;
+    r.pairChosen=true;
   }
   function route(picnic){
     history.replaceState(null,'',location.pathname+location.search+(picnic?'#picnic':'#fractions'));
@@ -1918,13 +2403,13 @@ dialog {overscroll-behavior:contain;scroll-padding-top:78px}
   const observer=new IntersectionObserver(entries=>{
     const r=data.round;
     if(!root.hidden && (r.phase==='practice'||r.phase==='picnic') && r.hint && !r.hint.seen && entries.some(e=>e.isIntersecting && e.intersectionRatio>=0.5)){
-      r.hint.seen=true;r.helped=true;save();
+      R.help(r);r.hint.seen=true;r.helped=true;save();
     }
   },{root:section,threshold:0.5});
   // The existing homework totals track help a player chooses to use.
   $('#pizza-coach').addEventListener('toggle', e => {
     if (e.target.open && ['practice','picnic'].includes(data.round.phase)) {
-      data.round.helped = true;
+      R.help(data.round);data.round.helped = true;
       save();
     }
   }, true);
@@ -1937,8 +2422,11 @@ dialog {overscroll-behavior:contain;scroll-padding-top:78px}
     $('#pizza-who').textContent=picnic?'Mia asks':lesson?'Your grandkid asks':'Your turn';
     $('#pizza-title').textContent=picnic?'Mia’s picnic':lesson?'Pizza fractions':done?'Problem solved':'Try one yourself';
     $('#pizza-directions').textContent=picnic ? 'Ask Haven to give Mia a clue. Leave the number of cups for her to figure out.' : lesson
-      ? (r.pieces ? 'Count the colored slices.' : 'Ask Haven to draw a share of this pizza.')
+      ? (r.pieces ? (r.pair.length===1 ? 'Look at the shaded part. Next, try comparing two shares.' : !r.cut && r.pair[0][1]!==r.pair[1][1] ? 'These slices are different sizes. Compare the shaded areas. Then tap Next to try one yourself.' : 'Count the shaded slices of the same size. Then tap Next to try one yourself.') : 'Ask Haven to draw a share of this pizza.')
       : 'Count the colored slices. Which share is larger?';
+    if(picnic) $('#pizza-directions').textContent=R.level(r,'picnic')==='Harder'?
+      'Write a request that lets Mia work out the answer herself.':'Ask for a drawing or one clue. Leave the counting to Mia.';
+    $('#pizza-level').textContent=R.label(r,picnic?'picnic':'pizza');
     $('#pizza-directions').hidden=done || (practice && showingHint) || (picnic && !!r.feedback);
     board.replaceChildren();
     if(lesson) {
@@ -1946,7 +2434,7 @@ dialog {overscroll-behavior:contain;scroll-padding-top:78px}
       for(const [n,d] of pair) board.append(plate(n,d,r.cut||d));
     }
     if(r.phase==='practice') {
-      const cuts = q.example==='eight' ? 8 : 10;
+      const cuts = q.cuts || (q.example==='eight' ? 8 : 10);
       for(const choice of q.choices) {
         const [n,d]=choice.split('/').map(Number);
         board.append(plate(n,d,cuts));
@@ -2000,7 +2488,13 @@ dialog {overscroll-behavior:contain;scroll-padding-top:78px}
     const round = data.round;
     const fields = round.phase === 'picnic' ? chatFields : ['draft','reply'];
     H.edit(round, fields, () => {
+      const phase=round.phase;
       const part = F.submit(data,words.trim());
+      if(part!==undefined && (phase!=='lesson' || part || round.pieces)) {
+        const step=phase==='picnic'?(part||'clue'):phase==='lesson'?(part||'draw'):(part||'compare');
+        R.attempt(round,step,!part);
+      }
+      if(round.phase==='done'||round.picnicComplete) R.finish(round);
       if (part !== undefined) G.attempt(round, part);
       round.draft = '';
     });
@@ -2019,17 +2513,18 @@ dialog {overscroll-behavior:contain;scroll-padding-top:78px}
     save();
   };
   field.onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing && e.keyCode!==229){e.preventDefault();send(field.value);}};
-  $('#pizza-example').onclick=()=>{if(!field.value.trim()){if(data.round.phase==='picnic') data.round.helped=true;field.value=data.round.phase==='picnic'?'Give Mia one clue without telling her how many cups to pack.':'Show me with pizza.';field.oninput();}field.focus();};
+  $('#pizza-example').onclick=()=>{if(!field.value.trim()){R.help(data.round);if(data.round.phase==='picnic') data.round.helped=true;field.value=data.round.phase==='picnic'?'Give Mia one clue without telling her how many cups to pack.':'Show me with pizza.';field.oninput();}field.focus();};
   $('#pizza-next').onclick=()=>{
+    choosePair();
     delete data.round.stuck;
     H.edit(data.round, ['draft','reply'], () => Object.assign(data.round,{phase:'practice',draft:'',reply:'',hint:null,helped:false}));save();render(true);
   };
-  $('#pizza-hint').onclick=()=>{H.edit(data.round, ['reply','feedback'], () => F.askHint(data));save();render(true);};
+  $('#pizza-hint').onclick=()=>{R.help(data.round);H.edit(data.round, ['reply','feedback'], () => F.askHint(data));save();render(true);};
   $('#picnic-start').onclick=()=>{
     const retry=data.round.phase==='picnic';
     select(true);
     if(retry||data.round.picnicComplete)startPicnic();
-    route(true);save();render(true);$('#pizza-title').focus();document.dispatchEvent(new Event('picnic-movie'));
+    enterRound();route(true);save();render(true);$('#pizza-title').focus();document.dispatchEvent(new Event('picnic-movie'));
   };
   $('#picnic-revise').onclick=()=>{
     if(!field.value) field.value=data.round.lastPrompt;
@@ -2039,10 +2534,12 @@ dialog {overscroll-behavior:contain;scroll-padding-top:78px}
     const fromPicnic=data.round.phase==='picnic',index=data.round.index;
     select(false);
     if(!fromPicnic||data.round.phase==='done')data.round=F.newRound((index+1)%F.questions.length);
-    route(false);save();render(true);$('#pizza-title').focus();
+    enterRound();route(false);save();render(true);$('#pizza-title').focus();
   };
   window.addEventListener('storage',e=>{if(e.key===key){data=F.initial();read();if(!root.hidden){select(location.hash==='#picnic');render();}}});
   window.PVPizzaView={
+    markHelp(){R.help(data.round);},
+    refresh(){save();render();},
     reportContext(){
       const r = data.round, picnic = r.phase === 'picnic';
       return {game:picnic ? 'picnic' : 'pizza', step:r.stuck?.part || (picnic ? 'clue' : r.phase === 'lesson' ? 'draw' : 'compare')};
@@ -2052,7 +2549,7 @@ dialog {overscroll-behavior:contain;scroll-padding-top:78px}
       const r=(data.round.phase==='picnic')===picnic?data.round:data.otherRound;
       return !!r&&!!(r.draft||r.reply||r.phase!=='lesson');
     },
-    open(){const picnic=location.hash==='#picnic';select(picnic);save();root.hidden=false;render();route(picnic);},
+    open(){const picnic=location.hash==='#picnic';select(picnic);enterRound();save();root.hidden=false;render();route(picnic);},
     close(){observer.disconnect();root.hidden=true;},
     reset(){data=F.initial();save();},
     counts(picnic=false){return picnic?data.picnicCounts:data.counts;},
@@ -2725,13 +3222,51 @@ window.Practice=(()=>{
 
 </script>
 <script>
+// A player starts this separately from optional gameplay statistics.
+window.PVFeedback=(()=>{
+ const online=!window.PromptvilleOffline && ['promptville.ishawver.com','127.0.0.1'].includes(location.hostname);
+ const names={birthday:'Birthday invitation',bake:'Bake sale poster',pizza:'Pizza fractions',picnic:'Mia’s picnic',general:'The game'};
+ const topics={instructions:'I wasn’t sure what to do',reading:'Something was hard to read',reply:'The reply didn’t make sense',bug:'Something didn’t work',idea:'I have an idea'};
+ function open(show,lesson,topic='idea',note=''){
+  if(!Object.hasOwn(names,lesson))lesson='general';
+  const options=(map,v)=>Object.entries(map).map(([key,label])=>'<option value="'+key+'" '+(v===key?'selected':'')+'>'+label+'</option>').join('');
+  show('Tell Isaiah what you think','<div id="suggest"><label>Which part?<select id="suggest-game">'+options(names,lesson)+'</select></label><label>What happened?<select id="suggest-topic">'+options(topics,topic)+'</select></label><label>What would make it better? (optional)<textarea rows="3" maxlength="400" id="suggest-note"></textarea></label><small>Please leave out names and personal details.</small><p>'+(online?'Send just these answers privately to Isaiah. Your practice chat stays here. Notes are removed after 28 days at the next daily cleanup.':'You can copy your answers and send them to the person who shared the game. Nothing is sent automatically.')+'</p>'+(online?'<button id="suggest-send" type="button">Send to Isaiah</button>':'')+' <button class="plain" type="button" id="suggest-copy">Copy my feedback</button><p role="status" id="suggest-status"></p><button class="plain" data-action="close">Back to my game</button></div>');
+  const el=id=>document.getElementById('suggest-'+id),status=t=>{el('status').textContent=t};
+  el('note').value=note;
+  let previous='',id='';
+  const fields=()=>({lesson:el('game').value,topic:el('topic').value,note:el('note').value.trim()});
+  el('copy').onclick=async()=>{
+   const x=fields(),text=['Promptville',names[x.lesson],topics[x.topic],x.note].filter(Boolean).join(' — ');
+   try{await navigator.clipboard.writeText(text);status('Copied. You can paste this into a message.')}
+   catch{const box=document.createElement('textarea');box.value=text;box.readOnly=true;box.setAttribute('aria-label','Select and copy this feedback');el('status').replaceChildren(box);box.select()}
+  };
+  if(online)el('send').onclick=async()=>{
+   const x=fields(),key=JSON.stringify(x),button=el('send'),out=el('status');
+   if(previous!==key){id=crypto.randomUUID().replaceAll('-','');previous=key}
+   const controls=[button,el('game'),el('topic'),el('note')];
+   controls.forEach(c=>c.disabled=true);out.textContent='Sending…';
+   const abort=new AbortController(),timer=setTimeout(()=>abort.abort(),12000);
+   try{
+    const r=await fetch('/api/feedback',{method:'POST',credentials:'omit',referrerPolicy:'no-referrer',headers:{'Content-Type':'application/json'},body:JSON.stringify({id,...x}),signal:abort.signal});
+    if(!r.ok||!(await r.json()).received)throw Error();
+    button.textContent='Sent';out.textContent='Thank you! Isaiah received your feedback.';
+   }catch{controls.forEach(c=>c.disabled=false);out.textContent='I couldn’t confirm delivery. Try again or copy your feedback.'}
+   finally{clearTimeout(timer)}
+  };
+ }
+ return {open};
+})();
+
+</script>
+<script>
 (() => {
   'use strict';
   const H = window.PVHistory, G = window.PVGameHelp;
   const birthday = window.PromptvilleStory, bake = window.PromptvilleBake;
   const storyFor = chat => chat.story === 'bake' ? bake : birthday;
   let story = birthday;
-  const key = 'promptville.' + story.id + '.v1';
+  const P = window.PVPlayer, R = window.PVRounds;
+  const key = P.key('promptville.' + story.id + '.v1');
   const $ = selector => document.querySelector(selector);
   const feed = $('#feed'), panel = $('#panel'), box = $('#message'), dock = $('#dock');
   const html = text => String(text).replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
@@ -2905,7 +3440,9 @@ window.Practice=(()=>{
     }
     if(latest && story===bake && r.state.poster){
       const request=r.state.poster.size<2?'I’m still squinting from the bench. Can you ask Haven for bigger letters?':'I can read it! Does the day and time match Rose’s note?';
-      ending=(readablePoster(r)?Storybook.markup('posterEnd'):'<p class="aside-line"><strong>Biscuit</strong>'+request+'</p>')+ending;
+      const clue='<p class="aside-line"><strong>Biscuit</strong>'+request+'</p>';
+      ending=(readablePoster(r)?Storybook.markup('posterEnd'):R.level(current(),'bake')==='Harder'?
+        '<details><summary>Ask for a poster clue</summary>'+clue+'</details>':clue)+ending;
     }
     if(latest && r.card && /3 AM/i.test(r.card.time))
       ending='<p class="aside-line"><strong>Biscuit</strong> Three in the morning? I’ll still be asleep! Can you check Rose’s note?</p>'+ending;
@@ -2919,6 +3456,7 @@ window.Practice=(()=>{
       }
       else if(['details','day','time','place','period'].includes(r.state.ask))reminder='<aside class="aside-line"><strong>From Rose’s note</strong>Saturday at <b>3 PM</b> at <b>Rose’s Diner</b>.</aside>';
     }
+    if(reminder && R.level(current(),'birthday')==='Harder') reminder='<details><summary>Check Rose’s reminder</summary>'+reminder+'</details>';
     const [tip,rating]=latest && current().startedWeek ? feedback(current()) : ['',''];
     return '<article class="turn' + (story === bake && latest && r.state.poster ? ' has-poster' : '') + '"><div class="bubble">' + html(turn.q) + (turn.attached ? '<div class="small">Sent with this message · ' + html(story.noteTitle) + '</div>' : '') +
       '</div><div class="turn-tools">' + button('edit', 'Edit a copy', 'link', actions) + button('copy-request','Copy request','link',actions) +
@@ -2934,7 +3472,7 @@ window.Practice=(()=>{
   function suggestion() {
     const c = current(), last = c.turns.at(-1)?.result;
     const el = $('#suggestion');
-    if(!last && !hint && story===birthday && db.chats.some(x=>x.reached && x.story!=='bake')){
+    if(!last && !hint && story===birthday && R.level(c,'birthday')==='Harder'){
       el.innerHTML=button('hint','Show an example','link'); return;
     }
     if (story === bake && !hint && last?.kind !== 'hint') {
@@ -2959,7 +3497,7 @@ window.Practice=(()=>{
   }
   const visibleTip=new IntersectionObserver(entries=>{
     if(entries.some(e=>e.intersectionRatio>=0.5 && e.target.isConnected) && current().coach){
-      current().coach.seen=true; save();
+      current().coach.seen=true; R.help(current()); save();
     }
   },{threshold:0.5});
   function paint(position = 'stay') {
@@ -2975,9 +3513,11 @@ window.Practice=(()=>{
     receipt.hidden = !baking || !postedCard();
     if (!receipt.hidden) drawCard(receipt.querySelector('canvas'),postedCard());
     $('#lesson').textContent = baking ? 'AI practice · Revise a poster' : 'AI practice · Give details';
+    $('#lesson').textContent+=' · '+R.label(c,baking?'bake':'birthday');
     $('.welcome').textContent = baking ? 'Ask me for a poster. Then tell me what to change.' : 'Ask me to make an invitation. You can give me the details as we go.';
-    if(!c.turns.length && db.chats.some(x=>x.reached && storyFor(x)===story))
+    if(R.level(c,baking?'bake':'birthday')==='Harder')
       $('.welcome').textContent=baking ? 'Try a new challenge. Ask for a poster, then change two things in one message. Help is still available.' : 'Try a new challenge. Can you give me every party detail in one message? You can still ask for an example.';
+    if (baking && R.level(c,'bake')==='Beginner') $('.welcome').textContent='Ask for a bake sale sign. Then check the lettering and time against Rose’s note.';
     box.placeholder = c.turns.length ? 'Reply or ask for a change…' : baking ? 'Ask for a poster…' : 'Ask for an invitation…';
     $('.intro > .small').textContent = 'Practice chat · Your words stay on this device.';
     feed.setAttribute('aria-label', story.chatLabel);
@@ -3165,7 +3705,7 @@ window.Practice=(()=>{
   }
   const L=window.PVLearn;
   function learning(){
-    return db.learning ||= {local:{v:1,id:Array.from(crypto.getRandomValues(new Uint8Array(12)),x=>x.toString(16).padStart(2,'0')).join(''),rev:0,weeks:{}},pool:[]};
+    return db.learning ||= {local:{v:1,id:P.id,rev:0,weeks:{}},pool:[]};
   }
   const ratings=['Confusing','Okay','Fun'];
   function feedback(c){
@@ -3198,7 +3738,7 @@ window.Practice=(()=>{
       bar('Progress on the attempt after a hint',advances,attempts)+
       '<p class="small">Invitation and poster only. These counts include repeat tries. To check learning, ask the player to try a different task without hints.</p>';
     show('Learning dashboard','<section class="report"><p>'+ (snapshot?'Shared snapshot. These totals are separate from your own results.':pool.length?'This browser and '+pool.length+' imported reports.':'This browser only. Other phones can share a report with you.')+'</p>'+
-      insight+'<p class="small">For the two games below, we count a requested hint that appeared on screen or an example opened during the challenge. A character can still offer a tip automatically. Older saves may count help differently.</p>'+(['Pizza fractions','Picnic prompt challenges'].map((title,index)=>
+      (snapshot?'':button('round-stats','Stats by game and difficulty','plain'))+insight+'<p class="small">For the two games below, we count a requested hint that appeared on screen or an example opened during the challenge. A character can still offer a tip automatically. Older saves may count help differently.</p>'+(['Pizza fractions','Picnic prompt challenges'].map((title,index)=>
         '<section class="pizza-counts"><h3>'+title+'</h3>'+
         homework(reports).slice(index*2,index*2+2).map((n,i)=>'<p>'+['Finished with recorded help','Finished with no recorded help'][i]+' <strong>'+html(n)+'</strong></p>').join('')+'</section>').join(''))+
       '<div class="score">'+(a[0]?percent(a[1],a[0]):'Ready to play')+'</div><p>'+a[1]+' of '+a[0]+' practice chats reached the goal. Replays count separately.</p>'+
@@ -3385,6 +3925,7 @@ window.Practice=(()=>{
       try{return stats(L.parse(location.hash.slice(10)));}
       catch{return show('Couldn’t read this snapshot','Ask for a fresh link.');}
     }
+    if(location.hash==='#round-stats') return roundStats();
     if(location.hash==='#progress') return stats();
     if(!location.hash.startsWith('#report=')) return;
     const raw=location.hash.slice(8);
@@ -3394,10 +3935,33 @@ window.Practice=(()=>{
     if(local.id===incoming.id || old?.rev>=incoming.rev) return show('Already counted',button('stats','View progress'));
     show('Shared practice results','<p>'+a[1]+' of '+a[0]+' chats reached the goal. Only add reports from testers you trust. This '+(old?'updates an earlier report':'adds these counts')+' on this browser and helps choose future hints. You can remove imports later.</p>'+button('import-stats','Include these results')+' '+button('close','Cancel','plain'));
   }
+  function roundStats(){
+    show('Stats',window.PVCharts.personal() + button('stats','Earlier learning dashboard','link'));
+  }
+  function settings(){
+    const idx=P.ids.indexOf(P.id)+1;
+    const options=Object.entries(R.games).map(([game,name])=>'<label>'+name+
+      '<select data-level="'+game+'">'+['Automatic','Beginner','Harder'].map(v=>
+        '<option'+(R.choice(game)===v?' selected':'')+'>'+v+'</option>').join('')+
+      '</select></label>').join('');
+    show('Player and difficulty','<p>Playing as Player '+idx+'. Each player has their own town on this device. Anyone using this browser can switch players and see saved drafts.</p>'+
+      P.ids.map((id,i)=>id===P.id?'':button('switch-player','Switch to Player '+(i+1),'plain','data-player="'+id+'"')).join(' ')+
+      button('switch-player','Add a player','plain','data-player="new"')+
+      '<fieldset class="level-options"><legend>Difficulty for each game</legend><p>Automatic starts at Beginner. Two finishes without mistakes or help unlock Harder. Two mistakes bring back Beginner for your next round.</p>'+
+      options+'</fieldset><p>Beginner gives more guidance. Harder lets you try on your own. Changes apply before the first try or on your next round.</p>'+
+      button('close','Done'));
+    for(const select of panel.querySelectorAll('[data-level]')) select.onchange=()=>{
+      const game=select.dataset.level;
+      R.set(game,select.value);
+      if(!pizza.hidden)window.PVPizzaView.refresh();else paint();
+      announce('Difficulty set to '+select.value+' for '+R.games[game]+'.');
+    };
+  }
   function showTown() {
     const card = postedCard(), poster = townPoster();
     const parkStatus = poster && 'Your poster says ' + poster.day + ' at ' + bake.timeOf(poster) + '.';
     show('Choose a game',
+      button('players','Player '+(P.ids.indexOf(P.id)+1)+' · Difficulty','plain')+' '+button('round-stats','Stats','plain')+
       '<div class="town-map"><div class="landmarks"><img src="art/town.jpg" alt="">' +
       (card ? '<canvas class="map-card" aria-hidden="true"></canvas>' : '') +
       (poster ? '<canvas class="map-print" width="1200" height="1500" aria-hidden="true"></canvas>' : '') +
@@ -3408,7 +3972,7 @@ window.Practice=(()=>{
       (card ? '<p>'+html(birthday.townDone)+'</p>'+button('door','See it on the door','plain') : '') +
       (poster ? '<p>'+html(parkStatus)+'</p>'+button('flyer','See your poster','plain') : '') +
       '<div class="town-tools">'+button('new','New chat','plain')+button('history','History','plain')+
-      button('history-choice','Chat history on this device','plain')+button('confusion','Which part was confusing?','plain')+button('practice','Practice again','plain')+button('replay-opening','Watch the story movies','link')+button('stats','Learning dashboard','link')+button('share-stats','Share my results','link')+'</div>'+
+      button('history-choice','Chat history on this device','plain')+button('confusion','Which part was confusing?','plain')+button('suggest','Give feedback or suggest an idea','plain')+button('practice','Practice again','plain')+button('replay-opening','Watch the story movies','link')+button('stats','Learning dashboard','link')+button('share-stats','Share my results','link')+'</div>'+
       (window.PVShare?.ui()||'')+(window.PromptvilleOffline?'':'<a class="offline-link" href="Pizza-fractions.html" download>Save pizza game offline</a>'));
     if (card) drawCard(panel.querySelector('.map-card'),card);
     if (poster) window.PromptvillePoster.draw(panel.querySelector('.map-print'),poster).catch(() => announce('Couldn’t open the poster.'));
@@ -3417,7 +3981,7 @@ window.Practice=(()=>{
     const hintAction = story === bake ? button('bake-hint','Get a hint','plain') : button('hint-from-help','Show an editable example','plain');
     const download = window.PromptvilleOffline ? '<p class="small">You’re playing the offline copy.</p>' : '<a class="button" href="Promptville.html" download>Save offline copy</a>';
     show('Help & hints', '<p>' + html(story.helpText) + '</p>' +
-      button('confusion','Which part was confusing?','plain')+button('history-choice','Chat history on this device','plain')+button('stats','Learning dashboard','plain')+' '+hintAction + '<div class="row">' + button('new',story.replayLabel,'plain') +
+      button('confusion','Which part was confusing?','plain')+button('suggest','Give feedback or suggest an idea','plain')+button('history-choice','Chat history on this device','plain')+button('stats','Learning dashboard','plain')+' '+hintAction + '<div class="row">' + button('new',story.replayLabel,'plain') +
       button('reset','Reset progress','plain') + '</div>' + download + '<p class="small">' +
       (storage ? (H.keep() ? 'Chat history is saved on this device.' : 'New chat history lasts for this visit.') : 'Progress lasts for this visit only.') + ' Listen uses an installed voice.</p>');
   }
@@ -3448,12 +4012,14 @@ window.Practice=(()=>{
       const field = $('#panel-body textarea'); field.value = text; field.focus(); field.select();
     }
   }
+  const bakingGame = c => c.story==='bake'?'bake':'birthday';
   function switchTo(chat, where) {
     if (!pizza.hidden) {
       history.replaceState(null,'',location.pathname+location.search);
       pizzaRoute(false);
     }
-    closePanel(); stopVoice(); db.active = chat.id; hint = false; save();
+    closePanel(); stopVoice(); db.active = chat.id; hint = false;
+    R.start(chat,chat.story==='bake'?'bake':'birthday',!!(chat.startedWeek||chat.reached||chat.completed)); save();
     box.blur(); setTyping(false); paint(where);
     if (where === 'top') feed.focus({ preventScroll:true });
   }
@@ -3489,6 +4055,13 @@ window.Practice=(()=>{
        (part === 'size' && poster.size > oldPoster.size));
     const moved = part !== partFor(previous) || addedDetail || usefulEdit;
     const finished = story === bake ? readablePoster(result) : result.ready || (c.reached && result.kind === 'invitation');
+    const game=bakingGame(c);
+    R.start(c,game,!!(c.startedWeek||c.reached||c.completed));
+    if (result.kind!=='hint') {
+      const step=partFor(previous);
+      R.attempt(c, Object.hasOwn(R.steps[game],step)?step:'start', !!(finished||moved));
+    } else R.help(c);
+    if (game==='bake' && finished) R.finish(c);
     G.attempt(c, finished || moved ? null : part);
     L.record(data.local,data.pool,c,result); data.local.rev++;
     const openingClue = !previous && result.kind === 'clarify' && result.state.ask === 'person';
@@ -3580,6 +4153,7 @@ window.Practice=(()=>{
       case 'effects':db.effects=!effectsOn();save();GameScore.stop();startBed();if(db.effects)GameScore.cue('idea');return soundOptions();
       case 'background':return toggleMusic();
       case 'fill-biscuit':{
+        R.help(c);
         if(!box.value.trim())box.value='Biscuit';
         else if(!/\bbiscuit\b/i.test(box.value))box.value=box.value.trimEnd()+' Biscuit';
         box.dispatchEvent(new Event('input',{bubbles:true}));box.focus();return;
@@ -3638,6 +4212,7 @@ window.Practice=(()=>{
           if(field.value.trim() || (id==='pizza'?$('#pizza-example').hidden:current().turns.length)){
             announce('Your previous work is still here. We kept it as you left it.');
           }else{
+            if(id==='pizza') window.PVPizzaView.markHelp(); else R.help(current());
             field.value=$('.sample').lastChild.textContent;
             field.dispatchEvent(new Event('input',{bubbles:true}));
             field.scrollIntoView({block:'nearest'});
@@ -3680,6 +4255,11 @@ window.Practice=(()=>{
         if(!db.visited?.picnic&&!window.PVPizzaView.started(true))return watch('picnic');
         history.replaceState(null,'',location.pathname+location.search+'#picnic');return pizzaRoute(true);
       case 'town-pizza': e.preventDefault(); if(location.hash==='#fractions') pizzaRoute(true); else location.hash='fractions'; return;
+      case 'players': return settings();
+      case 'switch-player':
+        try {P.switchPlayer(b.dataset.player);} catch {announce('This browser could not save the player switch.');}
+        return;
+      case 'round-stats': return roundStats();
       case 'town': return showTown();
       case 'listen': return listen();
       case 'size':
@@ -3702,19 +4282,21 @@ window.Practice=(()=>{
         showHistoryChoice();
         return announce(stored ? 'Choice saved.' : 'This choice lasts for this visit.');
       }
+      case 'suggest': return PVFeedback.open(show,reportContext().game);
+      case 'suggest-part': return PVFeedback.open(show,reportContext().game,'instructions',document.getElementById('reuse-text')?.value || '');
       case 'confusion': return showConfusion();
       case 'confused-part': {
         const {game, step} = reportContext();
         const choice = b.dataset.choice;
         if (!Object.hasOwn(G.parts[game], step) || !Object.hasOwn(G.parts[game], choice)) return;
         try {
-          localStorage.setItem('promptville.confusion.' + [game, step, choice].join('.'),
+          localStorage.setItem(P.key('promptville.confusion.' + [game, step, choice].join('.')),
             JSON.stringify({game, step, choice}));
           const [label,clue,example]=G.parts[game][choice];
           const topic={birthday:'Birthday invitation',bake:'Bake sale',pizza:'Pizza fractions',picnic:'Mia’s picnic'}[game];
           const note='I got stuck in Promptville. '+topic+' — '+label+'.';
           show('Thanks for pointing that out', '<p>'+html(clue)+'</p><details><summary>Show an example</summary><p>'+html(example)+'</p></details>'+
-            button('close','Back to my game')+'<p>Your choice was saved on this device. Nothing was sent.</p>'+
+            button('close','Back to my game')+'<p>Your choice was saved on this device. Nothing was sent.</p>'+button('suggest-part','Share this feedback','plain')+
             '<details><summary>Tell the person who sent me the game</summary><p>Copy this note and paste it into a message if you like.</p><textarea readonly id="reuse-text" aria-label="Feedback to copy">'+html(note)+'</textarea>'+button('copy-full','Copy feedback','plain')+'</details>');
         } catch { announce('This device couldn’t save the report.'); }
         return;
@@ -3727,8 +4309,9 @@ window.Practice=(()=>{
       case 'hint-from-help': closePanel();
       // Both hint controls reveal an example only after a player asks.
       case 'coach-example':
-      case 'hint': hint = true; dock.classList.add('requested-example'); suggestion(); return $('.fill')?.focus();
+      case 'hint': R.help(c); hint = true; dock.classList.add('requested-example'); suggestion(); return $('.fill')?.focus();
       case 'fill': {
+        R.help(c);
         dock.classList.remove('requested-example');
         if (!box.value.trim()) { setDraft(c, b.querySelector('span').textContent); box.value = c.draft; save(); }
         else announce('Your draft is still in the box. You can edit it.');
@@ -3738,7 +4321,7 @@ window.Practice=(()=>{
       case 'read-hung': return show('Your invitation', invitation({card:postedCard()}) +
         button('door','Back to the door') + ' ' + button('close','Back to the game','plain'));
       case 'flyer': return showFlyer();
-      case 'finish': db.hungCard = lastCard(); c.completed = true; save(); paint(); return showDoor(true);
+      case 'finish': R.finish(c); db.hungCard = lastCard(); c.completed = true; save(); paint(); return showDoor(true);
       case 'town-birthday': {
         let diner = dinerChat();
         if (!diner) { diner = newChat(); db.chats.unshift(diner); }
@@ -3746,14 +4329,14 @@ window.Practice=(()=>{
       }
       case 'town-challenge':
       case 'challenge': return showChallenge();
-      case 'bake-hint': closePanel(); hint = 'clue'; suggestion(); return $('[data-action="hint"]')?.focus();
+      case 'bake-hint': R.help(c); closePanel(); hint = 'clue'; suggestion(); return $('[data-action="hint"]')?.focus();
       case 'undo-poster': return undoPoster('Undo last change', true);
       case 'save-poster': return window.PromptvillePoster.save(feed.querySelector('.poster canvas'),c.turns.at(-1).result.state.poster)
         .catch(() => announce('Couldn’t save the image. Try Save poster again.'));
       case 'reset': return show('Reset this game?', '<p>This clears your results, imported reports, chats, drafts and text size on this browser.</p><div class="row">' +
         button('help','Keep my progress','plain') + button('confirm-reset','Clear my progress') + '</div>');
       case 'confirm-reset': {
-        GameScore.stop();window.PVPizzaView.reset(); db = initial(); db.background=true;musicLabels(); Storybook.voices=true; motionOverride=null;updateMotion(); db.introduced=true; switchTo(current(), 'top'); announce('Your game has been reset.'); return;
+        GameScore.stop();R.clear();window.PVPizzaView.reset(); db = initial(); db.background=true;musicLabels(); Storybook.voices=true; motionOverride=null;updateMotion(); db.introduced=true; switchTo(current(), 'top'); announce('Your game has been reset.'); return;
       }
     }
   });

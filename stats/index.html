@@ -2,10 +2,10 @@
 <style>
 *{box-sizing:border-box}body{margin:auto;max-width:920px;padding:20px;background:#faf7ef;color:#173c39;font:18px/1.5 system-ui}nav,header,.row{display:flex;justify-content:space-between;align-items:center;gap:12px}a{color:#005c57;padding:10px 0}header{margin:24px 0}header img{width:28%;border-radius:18px}h1,h2{font: bold clamp(32px,5vw,52px)/1.08 Georgia;margin:8px 0}h2{font-size:27px}p{margin:8px 0}section,details,.tile{background:white;border:1px solid #d6ded4;border-radius:18px;padding:20px;margin:14px 0}summary{cursor:pointer;font-weight:650}strong{font-size:32px;display:block}small{font-size:16px}.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}.tile{margin:0;background:#e3efe5}.line{padding:14px 0;border-top:1px solid #dae0d6}meter{width:100%;height:20px}#status{border-left:5px solid #b96528;padding:10px 14px;background:#fff1d8}#checks{background:#e9eff8} @media(max-width:590px){header img{display:none}.grid{grid-template-columns:1fr;gap:6px}.tile{display:flex;align-items:center;justify-content:space-between;padding:10px 16px}strong{font-size:24px}body{padding:15px}.row{flex-wrap:wrap}}
 body{overflow-wrap:anywhere}summary{cursor:pointer;padding:.6rem 0;font-weight:650}meter{accent-color:#14695d}h3{margin-bottom:.25rem}small{display:block;line-height:1.55}section{min-width:0} @media(max-width:590px){.row>*{min-width:0}.row{gap:4px}section{padding:15px}}
-</style>
+.round-chart meter{display:block;width:100%;height:1.2em}.round-chart h4{margin-bottom:.3em}</style>
 <nav><a id="home" href="../learn/">← Learn</a><a id="play" href="../">Play →</a></nav>
 <header><div><b>PROMPTVILLE · PLAY REPORT</b><h1>Where do players need help?</h1><p id="intro">Optional player reports from the last 28 days. A visit is one browser tab. The same person can visit twice.</p></div><img src="../art/helping.jpg" alt=""></header>
-<h2>Volunteer results</h2><p id="status" role="status">Checking for shared results…</p><main id="report"></main>
+<div id="round-report"></div><h2>Earlier shared visit counts</h2><p>These reports have no recorded player type or difficulty. They are kept separately.</p><p id="status" role="status">Checking for shared results…</p><main id="report"></main>
 <section><h2>How did I do?</h2><p>See your own progress, even if you kept sharing off. Use the same browser you played in.</p><a id="mine" href="../#progress">Open my learning dashboard →</a></section>
 <section id="simulations">
 <h2>AI phone simulations</h2>
@@ -32,6 +32,449 @@ body{overflow-wrap:anywhere}summary{cursor:pointer;padding:.6rem 0;font-weight:6
 <section id="checks"><h2>Scripted browser checks</h2><p id="tested">No recorded checks yet.</p><small>These use preset actions. They check whether game controls work. They do not measure player learning.</small></section>
 <details><summary>How can I help test?</summary><p>Try a lesson without coaching. If you get stuck, tell the person who sent the game which step was confusing. On the original game link you can also open Games → Share my results and send your report privately. Review the sharing notice first.</p><p>Running an AI test? Use the <a id="agent" href="../?agent=1">separate test link</a> in a fresh browser. Record the lesson, steps, outcome and anything confusing. Keep test reports out of volunteer imports.</p></details><details><summary>What counts and what stays private?</summary><p>A lesson starts with a submitted try. A visit can reach each goal once. The game checks the invitation details, poster lettering and date, fraction answer, or a clue for Mia. Reaching a goal with help counts.</p><p>A stall means a scored try made no measured progress. Experimenting can count too. Hint results describe what happened next and cannot prove a hint caused learning. The new example checks recognition on the first choice per lesson and visit.</p><p>Only volunteers on the connected game share results. Reports are self-selected and unverified. We store a random tab code, screen width group, time and fixed categories for 28 days plus daily cleanup. No chat text is sent. Offline play stays on the device.</p></details>
 <script>
+(() => {
+  'use strict';
+  const token = () => Array.from(crypto.getRandomValues(new Uint8Array(12)), n => n.toString(16).padStart(2,'0')).join('');
+  const valid = id => typeof id === 'string' && /^[0-9a-f]{24}$/.test(id);
+  const indexKey = 'promptville.players.v1', activeKey = 'promptville.currentPlayer';
+  function get(key) { try { return JSON.parse(localStorage.getItem(key)); } catch { return null; } }
+  let ids = get(indexKey);
+  if (!Array.isArray(ids) || !ids.length || !ids.every(valid)) {
+    const legacy = get('promptville.birthday.v1')?.learning?.local?.id;
+    ids = [valid(legacy) ? legacy : token()];
+    try { localStorage.setItem(indexKey, JSON.stringify(ids)); } catch {}
+  }
+  const selected = get(activeKey);
+  const id = ids.includes(selected) ? selected : ids[0];
+  // Keep the original keys for the first town. Every tab retains its own save destination.
+  const key = name => id === ids[0] ? name : name + '.' + id;
+  function switchPlayer(next) {
+    const latest = get(indexKey) || ids;
+    if (next === 'new') {
+      next = token();
+      latest.push(next);
+      localStorage.setItem(indexKey, JSON.stringify(latest));
+    }
+    if (!latest.includes(next)) return;
+    localStorage.setItem(activeKey, JSON.stringify(next));
+    history.replaceState(null, '', location.pathname + location.search);
+    location.reload();
+  }
+  window.PVPlayer = {id, key, get, token, ids, switchPlayer};
+})();
+
+</script>
+<script>
+// Fictional browser visits. See PHONE_CHECKS.md for the method and limitations.
+window.PVRecordedAI = [
+  {
+    "v": 1,
+    "id": "dec8-0invite",
+    "source": "ai",
+    "game": "birthday",
+    "level": "Beginner",
+    "first": 1,
+    "done": true,
+    "steps": {
+      "start": [
+        0,
+        1
+      ],
+      "person": [
+        1,
+        3
+      ]
+    },
+    "observation": "Workshop phone trial 2026-12-08"
+  },
+  {
+    "v": 1,
+    "id": "dec8-0picnic",
+    "source": "ai",
+    "game": "picnic",
+    "level": "Harder",
+    "first": 0,
+    "done": true,
+    "steps": {
+      "clue": [
+        1,
+        2
+      ]
+    },
+    "observation": "Workshop phone trial 2026-12-08"
+  },
+  {
+    "v": 1,
+    "id": "dec8-1invite",
+    "source": "ai",
+    "game": "birthday",
+    "level": "Harder",
+    "first": 1,
+    "done": true,
+    "steps": {
+      "start": [
+        0,
+        1
+      ],
+      "day": [
+        0,
+        1
+      ],
+      "person": [
+        0,
+        1
+      ]
+    },
+    "observation": "Workshop phone trial 2026-12-08"
+  },
+  {
+    "v": 1,
+    "id": "dec8-1picnic",
+    "source": "ai",
+    "game": "picnic",
+    "level": "Beginner",
+    "first": 0,
+    "done": true,
+    "steps": {
+      "clue": [
+        1,
+        2
+      ]
+    },
+    "observation": "Workshop phone trial 2026-12-08"
+  },
+  {
+    "v": 1,
+    "id": "dec8-1pizza",
+    "source": "ai",
+    "game": "pizza",
+    "level": "Harder",
+    "first": null,
+    "done": false,
+    "steps": {
+      "draw": [
+        0,
+        6
+      ],
+      "slices": [
+        3,
+        3
+      ]
+    },
+    "observation": "Workshop phone trial 2026-12-08"
+  },
+  {
+    "v": 1,
+    "id": "dec8-2invite",
+    "source": "ai",
+    "game": "birthday",
+    "level": "Beginner",
+    "first": 1,
+    "done": true,
+    "steps": {
+      "start": [
+        0,
+        1
+      ],
+      "details": [
+        0,
+        1
+      ],
+      "time": [
+        0,
+        1
+      ],
+      "place": [
+        0,
+        1
+      ]
+    },
+    "observation": "Workshop phone trial 2026-12-08"
+  },
+  {
+    "v": 1,
+    "id": "dec8-2picnic",
+    "source": "ai",
+    "game": "picnic",
+    "level": "Harder",
+    "first": 0,
+    "done": true,
+    "steps": {
+      "clue": [
+        1,
+        2
+      ]
+    },
+    "observation": "Workshop phone trial 2026-12-08"
+  },
+  {
+    "v": 1,
+    "id": "dec8-2pizza",
+    "source": "ai",
+    "game": "pizza",
+    "level": "Beginner",
+    "first": 1,
+    "done": true,
+    "steps": {
+      "draw": [
+        0,
+        2
+      ],
+      "compare": [
+        0,
+        1
+      ]
+    },
+    "observation": "Workshop phone trial 2026-12-08"
+  },
+  {
+    "v": 1,
+    "id": "dec8-2poster",
+    "source": "ai",
+    "game": "bake",
+    "level": "Harder",
+    "first": 1,
+    "done": true,
+    "steps": {
+      "start": [
+        0,
+        1
+      ],
+      "size": [
+        0,
+        1
+      ]
+    },
+    "observation": "Workshop phone trial 2026-12-08"
+  },
+  {
+    "v": 1,
+    "id": "dec8-3pizza",
+    "source": "ai",
+    "game": "pizza",
+    "level": "Harder",
+    "first": 1,
+    "done": true,
+    "steps": {
+      "draw": [
+        0,
+        2
+      ],
+      "compare": [
+        0,
+        1
+      ]
+    },
+    "observation": "Workshop phone trial 2026-12-08"
+  },
+  {
+    "v": 1,
+    "id": "dec8-3poster",
+    "source": "ai",
+    "game": "bake",
+    "level": "Beginner",
+    "first": 1,
+    "done": true,
+    "steps": {
+      "start": [
+        0,
+        1
+      ],
+      "size": [
+        0,
+        1
+      ]
+    },
+    "observation": "Workshop phone trial 2026-12-08"
+  }
+];
+
+</script>
+<script>
+(() => {
+  'use strict';
+  const P = window.PVPlayer;
+  const games = {birthday:'Biscuit’s birthday', bake:'Rose’s bake sale', pizza:'Pizza fractions', picnic:'Mia’s picnic'};
+  const levels = ['Beginner','Harder'];
+  const steps = {
+    birthday:{start:'Starting the invitation',person:'Guest name',details:'Party details',day:'Party day',time:'Party time',period:'Morning or afternoon',place:'Meeting place',note:'Sharing the note',check:'Checking the card'},
+    bake:{start:'Starting the poster',size:'Letter size',day:'Sale day',time:'Sale time',color:'Ink color',edit:'Changing the poster'},
+    pizza:{draw:'Drawing a share',slices:'Choosing slices',compare:'Comparing shares',pick:'Giving one answer'},
+    picnic:{clue:'Choosing a clue',total:'Leaving the counting to Mia'}
+  };
+  const agent = new URLSearchParams(location.search).get('agent');
+  const source = agent==='observed-ai' ? 'ai' : navigator.webdriver || agent!==null ? 'test' : 'human';
+  const prefix = 'promptville.round.v1.' + P.id + '.';
+  const memory = new Map();
+  function read(id) {
+    const saved=P.get(prefix+id), live=memory.get(id);
+    return live && (!saved || live.revision>saved.revision) ? live : saved;
+  }
+  function records() {
+    const ids = new Set(memory.keys());
+    try {
+      for (let i=0; i<localStorage.length; i++) {
+        const k=localStorage.key(i);
+        if (k?.startsWith(prefix)) ids.add(k.slice(prefix.length));
+      }
+    } catch {}
+    return [...ids].map(read).filter(Boolean).sort((a,b)=>a.at-b.at || a.id.localeCompare(b.id));
+  }
+  function store(row) {
+    row.revision=(row.revision||0)+1;
+    memory.set(row.id,row);
+    try { localStorage.setItem(prefix+row.id,JSON.stringify(row)); } catch {}
+    if (row.source==='human') window.PVShare?.round?.(row);
+  }
+  const prefKey = game => P.key('promptville.difficulty.'+game);
+  const choices = {};
+  const choice = game => choices[game] || P.get(prefKey(game)) || 'Automatic';
+  function automatic(game) {
+    let level='Beginner', clean=0;
+    for (const r of records().filter(r=>r.game===game && r.source===source)) {
+      if (r.misses>=2) {level='Beginner'; clean=0;}
+      else if (r.done && !r.help && !r.misses) {if (++clean>=2) level='Harder';}
+      else if (r.first!==null) clean=0;
+    }
+    return level;
+  }
+  const next = game => choice(game)==='Automatic' ? automatic(game) : choice(game);
+  function set(game, value) {
+    if (!Object.hasOwn(games,game) || !['Automatic',...levels].includes(value)) return;
+    choices[game]=value;
+    try {localStorage.setItem(prefKey(game),JSON.stringify(value));} catch {}
+    const level=next(game);
+    for (const r of records()) {
+      if (!r.done && !Object.keys(r.steps).length && r.game===game && r.source===source && r.level!==level) {
+        r.level=level;store(r);
+      }
+    }
+  }
+  function start(owner,game,legacy=false) {
+    if (owner.roundId || legacy) return;
+    const id=P.token();
+    owner.roundId=id;
+    store({v:1,id,source,game,shareVisit:window.PVShare?.currentVisit()||null,level:next(game),at:Date.now(),first:null,steps:{},misses:0,help:false,done:false});
+  }
+  function change(owner,update) {
+    const r=read(owner?.roundId);
+    if (!r || r.done || r.source!==source) return;
+    update(r);store(r);
+  }
+  function attempt(owner,part,advance) {
+    change(owner,r=>{
+      if (!Object.hasOwn(steps[r.game],part)) return;
+      const pair=r.steps[part] ||= [0,0];
+      pair[1]++;
+      if (!advance) {pair[0]++;r.misses++;}
+      if (r.first===null && (r.game!=='pizza' || ['compare','pick'].includes(part))) {
+        r.first=Number(advance);
+        const earlier=records().find(old=>old.id!==r.id && old.at<=r.at && old.source===r.source &&
+          old.game===r.game && old.level===r.level && old.first!==null);
+        r.baseline=earlier?.first ?? null;
+      }
+    });
+  }
+  function clear() {
+    for (const r of records()) {try {localStorage.removeItem(prefix+r.id);}catch{}}
+    memory.clear();
+    for (const game of Object.keys(games)) {
+      delete choices[game]; try {localStorage.removeItem(prefKey(game));}catch{}
+    }
+  }
+  const level=(owner,game)=>read(owner?.roundId)?.level || next(game);
+  const label=(owner,game)=>(choice(game)==='Automatic'?'Automatic · ':'This round · ')+level(owner,game);
+  window.PVRounds = {level,label,games,levels,steps,choice,next,set,start,attempt,records,clear,
+    help:owner=>change(owner,r=>{r.help=true;}),
+    finish:owner=>change(owner,r=>{r.done=true;})};
+})();
+
+</script>
+<script>
+(() => {
+  'use strict';
+  const R=window.PVRounds;
+  const bit=x=>x===0||x===1;
+  const count=x=>Number.isSafeInteger(x)&&x>=0;
+  // The input is one observation per round, never one row per render or reload.
+  function observations(rows,source) {
+    const unique=new Map();
+    for(const r of rows || []) {
+      if(!r || r.v!==1 || r.source!==source || typeof r.id!=='string' || !r.id ||
+        !Object.hasOwn(R.games,r.game) || !R.levels.includes(r.level) ||
+        typeof r.done!=='boolean' || !(r.first===null||bit(r.first)) ||
+        !r.steps || typeof r.steps!=='object' || Array.isArray(r.steps) ||
+        (source==='ai' && (typeof r.observation!=='string'||!r.observation.trim()))) continue;
+      if(!Object.entries(r.steps).every(([step,v])=>Object.hasOwn(R.steps[r.game],step) &&
+        Array.isArray(v)&&v.length===2&&v.every(count)&&v[0]<=v[1])) continue;
+      const pairs=Object.entries(r.steps).filter(([key])=>r.game!=='pizza'||['compare','pick'].includes(key));
+      const tries=pairs.reduce((n,[,val])=>n+val[1],0);
+      if((r.first===null)!==(tries===0) || (r.done && !tries) ||
+        (r.baseline!=null && (!bit(r.baseline)||r.first===null)))continue;
+      if (!unique.has(r.id)) unique.set(r.id,r);
+    }
+    return [...unique.values()];
+  }
+  function ratio(label,n,d) {
+    return '<p>'+label+' · '+(d?n+' of '+d+' ('+Math.round(100*n/d)+'%)':'No scored tries yet')+
+      (d?'<meter aria-label="'+label+'" min="0" max="'+d+'" value="'+n+'"></meter>':'')+'</p>';
+  }
+  function summary(rows) {
+    const s={starts:rows.length,finishes:0,first:0,scored:0,paired:0,before:0,later:0,steps:{}};
+    for(const r of rows){
+      if(r.done)s.finishes++;
+      if(bit(r.first)){s.first+=r.first;s.scored++;}
+      if(bit(r.baseline)&&bit(r.first)){s.paired++;s.before+=r.baseline;s.later+=r.first;}
+      for(const [step,[errors,tries]] of Object.entries(r.steps)){
+        const pair=s.steps[step]||=[0,0];pair[0]+=errors;pair[1]+=tries;
+      }
+    }
+    return s;
+  }
+  function validSummary(game,s) {
+    return s && ['starts','finishes','scored','first','paired','before','later'].every(k=>count(s[k])) &&
+      s.finishes<=s.starts && s.scored<=s.starts && s.first<=s.scored && s.paired<=s.scored &&
+      s.before<=s.paired && s.later<=s.paired && s.steps && typeof s.steps==='object' &&
+      Object.entries(s.steps).every(([k,p])=>Object.hasOwn(R.steps[game],k) && Array.isArray(p) &&
+        p.length===2 && p.every(count) && p[0]<=p[1]);
+  }
+  function graphs(humans,ai,title,shared={}) {
+    const buckets=[], totals=[{starts:0,finishes:0},{starts:0,finishes:0}];
+    for(const [game,name] of Object.entries(R.games))for(const level of R.levels){
+      const match=r=>r.game===game&&r.level===level;
+      const bucket=shared[game+'.'+level];
+      const h=validSummary(game,bucket)?bucket:summary(humans.filter(match));
+      const a=summary(ai.filter(match));
+      if(!h.starts && !a.starts)continue;
+      [h,a].forEach((s,i)=>{totals[i].starts+=s.starts;totals[i].finishes+=s.finishes;});
+      let body='';
+      for(const [caption,s] of [['Human play',h],['Recorded AI play',a]]){
+        if(!s.starts){body+='<p>'+(!h.starts&&caption==='Human play'?'No comparable human rounds yet.':'No comparable AI runs yet.')+'</p>';continue;}
+        const mistakes=Object.entries(s.steps).map(([key,[n,d]])=>ratio(R.steps[game][key]+' · mistakes',n,d)).join('');
+        body+='<h4>'+caption+'</h4>'+ratio('Rounds finished out of rounds started',s.finishes,s.starts)+
+          ratio('First scored try moved forward',s.first,s.scored)+mistakes+
+          (s.paired?'<p>Each repeat is paired with that player’s first scored round here.</p>'+
+            ratio('First round in each pair · first try moved forward',s.before,s.paired)+
+            ratio('Repeat round · first try moved forward',s.later,s.paired):
+            '<p>Too few repeat rounds to show a change.</p>');
+      }
+      buckets.push('<details'+(buckets.length?'':' open')+'><summary>'+name+' · '+level+' ('+h.starts+' human, '+a.starts+' AI)</summary>'+body+'</details>');
+    }
+    const overview=totals.map((s,i)=>s.starts?ratio((i?'AI':'Human')+' rounds finished',s.finishes,s.starts):'<p>No '+(i?'AI':'human')+' rounds in this group yet.</p>').join('');
+    return '<section class="round-chart"><h2>'+title+'</h2>'+overview+'<p>Open a lesson below to compare the same difficulty. Each count is a round, so one player can appear more than once.</p><p>A start means a new round was opened. Pizza’s first scored try is its first comparison. Drawing steps have separate mistake counts. Each round can finish once. A mistake is a scored try that did not move the task forward. Help requests are excluded from scored tries.</p>'+
+      (buckets.join('')||'<p>No measured rounds yet.</p><p>No comparable AI runs yet.</p>')+'</section>';
+  }
+  const recordedAI=()=>observations(window.PVRecordedAI,'ai');
+  function personal() {
+    const mine=observations(R.records(),'human');
+    const matched=recordedAI().filter(a=>mine.some(h=>h.game===a.game&&h.level===a.level));
+    return graphs(mine,matched,'Player '+(window.PVPlayer.ids.indexOf(window.PVPlayer.id)+1)+' · rounds on this device');
+  }
+  window.PVCharts={observations,summary,graphs,recordedAI,personal};
+})();
+
+</script>
+<script>
 window.checkedRuns={"day": "2026-12-08", "runs": [["All details at once", 320, 1, "passed"], ["Typo and time correction", 390, 3, "passed"], ["One detail at a time", 768, 4, "passed"]]};
 
 </script>
@@ -42,7 +485,34 @@ const stages=['Starting the invitation','Adding party details','Checking the inv
 const custom=location.hostname.endsWith('.ishawver.com');
 if(custom){$('home').href='https://learn.ishawver.com/';$('play').href='https://promptville.ishawver.com/'}
 $('mine').href=$('play').href+'#progress';
-function render({rows,visits}){
+const roundReport=$('round-report');
+const gameStats='<p><a href="'+$('play').href+'#round-stats">Open my round graphs in the game</a></p>';
+let shared={}, connection='',feedNote='Showing the AI examples saved with this edition.';
+function drawRounds(){
+ const ai=PVCharts.recordedAI();
+ const note=document.createElement('p');
+ note.textContent=feedNote+' Shared human rounds come from people who chose to share in the last 28 days. AI runs can be older. Small groups and repeat scores cannot prove someone learned.';
+ const opened=new Map([...roundReport.querySelectorAll('details>summary')].map(x=>[x.textContent.split(' (')[0],x.parentElement.open]));
+ roundReport.innerHTML=(custom?'':PVCharts.personal())+PVCharts.graphs([],ai,'Shared human rounds and recorded AI play',shared)+connection+gameStats;
+ roundReport.prepend(note);
+ for(const el of roundReport.querySelectorAll('details>summary')){const key=el.textContent.split(' (')[0];if(opened.has(key))el.parentElement.open=opened.get(key);}
+}
+drawRounds();
+if(custom||location.hostname==='bluezip231.github.io'){
+ fetch('https://bluezip231.github.io/play-promptville/ai-runs.json',{credentials:'omit',referrerPolicy:'no-referrer',cache:'no-store'})
+ .then(r=>{if(!r.ok)throw Error();return r.json()}).then(rows=>{
+   if(!Array.isArray(rows))return;
+   const fresh=PVCharts.observations(rows.slice(-104),'ai');
+   if(!fresh.length)return;
+   window.PVRecordedAI=PVCharts.observations([...PVCharts.recordedAI(),...fresh],'ai');
+   const dates=fresh.map(r=>r.observation.match(/\d{4}-\d{2}-\d{2}/)?.[0]).filter(Boolean).sort();
+   feedNote='Includes scheduled AI checks'+(dates.length?' through '+dates.at(-1):'')+'.';
+   drawRounds();
+ }).catch(()=>{});
+}
+function render({rows,visits,humanRounds}){
+ shared=humanRounds&&typeof humanRounds==='object'?humanRounds:{};
+ drawRounds();
  const sum=f=>rows.reduce((n,r)=>n+(f(r)?Number(r.n):0),0);
  const turns=f=>sum(r=>r.kind==='turn'&&f(r));
  const all=visits.find(v=>v.lesson===-1)?.starts||0;
@@ -74,6 +544,7 @@ function render({rows,visits}){
  box('Weeks starting Monday','<small>UTC · First and last weeks may be partial. Includes repeat tries.</small>'+weeks.map(w=>bar(w+' · tries that moved forward',turns(r=>r.week===w&&r.score>0),turns(r=>r.week===w))).join(''));
 }
 function unavailable(){
+ connection='<p>Shared data is unavailable here.</p>';drawRounds();
  document.querySelector('h1').textContent='Your progress and game tests';
  $('intro').textContent='See what you’ve finished and how the game held up when we tried different ways of asking for help.';
  $('status').textContent='Group totals aren’t connected here. Your game saves progress in this browser.';
@@ -90,8 +561,8 @@ if(window.checkedRuns){
 }
 if(!custom){
  try{
-  const data=JSON.parse(localStorage.getItem('promptville.birthday.v1')||'{}');
-  const pizza=JSON.parse(localStorage.getItem('promptville.pizza.v1')||'{}');
+  const data=JSON.parse(localStorage.getItem(PVPlayer.key('promptville.birthday.v1'))||'{}');
+  const pizza=JSON.parse(localStorage.getItem(PVPlayer.key('promptville.pizza.v1'))||'{}');
   const wins=a=>Array.isArray(a)?a.reduce((n,v)=>n+(Number.isSafeInteger(v)?v:0),0):0;
   const scores=[false,true].map(bake=>(data.chats||[]).filter(c=>(c.story==='bake')===bake&&c.reached).length).concat(wins(pizza.counts),wins(pizza.picnicCounts));
   if(scores.some(Boolean)){
