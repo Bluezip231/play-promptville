@@ -78,5 +78,77 @@
       ]
     },
     "observation": "Haven phone check 2026-12-08"
+  },
+  {
+    "v": 1,
+    "id": "weekly-2026-12-09-birthday-Harder",
+    "source": "ai",
+    "game": "birthday",
+    "level": "Harder",
+    "first": 1,
+    "done": true,
+    "steps": {
+      "start": [
+        0,
+        1
+      ],
+      "person": [
+        0,
+        1
+      ]
+    },
+    "observation": "Haven phone check 2026-12-09"
+  },
+  {
+    "v": 1,
+    "id": "weekly-2026-12-09-bake-Beginner",
+    "source": "ai",
+    "game": "bake",
+    "level": "Beginner",
+    "first": 1,
+    "done": true,
+    "steps": {
+      "start": [
+        0,
+        1
+      ]
+    },
+    "observation": "Haven phone check 2026-12-09"
+  },
+  {
+    "v": 1,
+    "id": "weekly-2026-12-09-pizza-Harder",
+    "source": "ai",
+    "game": "pizza",
+    "level": "Harder",
+    "first": 1,
+    "done": true,
+    "steps": {
+      "draw": [
+        0,
+        1
+      ],
+      "compare": [
+        0,
+        1
+      ]
+    },
+    "observation": "Haven phone check 2026-12-09"
+  },
+  {
+    "v": 1,
+    "id": "weekly-2026-12-09-picnic-Beginner",
+    "source": "ai",
+    "game": "picnic",
+    "level": "Beginner",
+    "first": 0,
+    "done": true,
+    "steps": {
+      "clue": [
+        1,
+        2
+      ]
+    },
+    "observation": "Haven phone check 2026-12-09"
   }
 ]
