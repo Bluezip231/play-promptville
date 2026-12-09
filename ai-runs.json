@@ -1,1 +1,82 @@
-[]
+[
+  {
+    "v": 1,
+    "id": "weekly-2026-12-08-birthday-Harder",
+    "source": "ai",
+    "game": "birthday",
+    "level": "Harder",
+    "first": 1,
+    "done": true,
+    "steps": {
+      "start": [
+        0,
+        1
+      ],
+      "person": [
+        0,
+        2
+      ]
+    },
+    "observation": "Haven phone check 2026-12-08"
+  },
+  {
+    "v": 1,
+    "id": "weekly-2026-12-08-bake-Beginner",
+    "source": "ai",
+    "game": "bake",
+    "level": "Beginner",
+    "first": 1,
+    "done": true,
+    "steps": {
+      "start": [
+        0,
+        1
+      ],
+      "size": [
+        0,
+        1
+      ]
+    },
+    "observation": "Haven phone check 2026-12-08"
+  },
+  {
+    "v": 1,
+    "id": "weekly-2026-12-08-pizza-Harder",
+    "source": "ai",
+    "game": "pizza",
+    "level": "Harder",
+    "first": 1,
+    "done": true,
+    "steps": {
+      "draw": [
+        0,
+        1
+      ],
+      "compare": [
+        0,
+        1
+      ]
+    },
+    "observation": "Haven phone check 2026-12-08"
+  },
+  {
+    "v": 1,
+    "id": "weekly-2026-12-08-picnic-Beginner",
+    "source": "ai",
+    "game": "picnic",
+    "level": "Beginner",
+    "first": 0,
+    "done": true,
+    "steps": {
+      "clue": [
+        1,
+        2
+      ],
+      "total": [
+        1,
+        1
+      ]
+    },
+    "observation": "Haven phone check 2026-12-08"
+  }
+]
