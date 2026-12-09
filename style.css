@@ -683,3 +683,17 @@ dialog {overscroll-behavior:contain;scroll-padding-top:78px}
 #suggest select,#suggest textarea{display:block;width:100%;min-width:0;max-width:100%;min-height:48px;padding:.45rem;font:inherit;font-weight:400;border:1px solid #42635d;border-radius:.45rem;background:white;color:#143c37}
 #suggest button{margin:.25rem 0;min-height:48px}
 #suggest-status{font-weight:650}
+
+.scene-finale .stage .actor {width:32%;height:92%}
+.scene-finale .stage .actor:nth-child(2) {transform:none}
+.scene-finale .actor.Mia {transform:scaleX(-1)}
+.scene-finale:has(.Rose.speaking) .line strong {margin-inline:auto}
+.scene-finale:has(.Mia.speaking) .line strong {margin-left:auto}
+.theatre > [data-action="town-ending"] {margin-block:12px;display:block}
+@media(max-width:400px){
+ dialog:has(.scene-finale){width:calc(100% - 12px);max-width:calc(100% - 12px);max-height:96dvh;padding:10px}
+ dialog:has(.scene-finale) .panel-head{top:-10px;margin-bottom:6px}
+ .scene-finale .stage{max-height:19dvh}
+ .scene-finale .line{padding:10px 12px;margin-bottom:6px}
+ .scene-finale .responses{margin-top:8px}
+}

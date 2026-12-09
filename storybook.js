@@ -51,6 +51,49 @@ window.Storybook=(()=>{
       ['Rose','And now we can sit down together. I brought the heart-shaped cookies.']
     ]
   };
+  const endingStory={birthdayEnd:'invite',posterEnd:'poster',pizzaEnd:'pizza',picnicEnd:'picnic'};
+  const speakers={invite:'Biscuit',poster:'Rose',pizza:'Mia',picnic:'Mia'};
+  function dialogue(id){
+    const story=endingStory[id];
+    const memory=Storybook.memories?.() || {};
+    // Keep each question and its answer choices intact. Only mention completed visits.
+    if (!story && id!=='finale') {
+      const greetings={
+        invite:[
+          ['poster','Rose, your big sign worked! Could you check my tiny birthday invitation?'],
+          ['picnic','Mia saved me a picnic seat. I’m saving her some cake. Does my invitation look right?'],
+          ['pizza','Mia offered to cut my cake into fractions. I just want my friends here! Is my invitation ready?']
+        ],
+        poster:[
+          ['invite','Your invitation filled the diner! Now my bake sale is empty. Can you read that sign?'],
+          ['picnic','Mia packed cups for everyone. I baked enough cookies for twice that many! Can you read our sign?'],
+          ['pizza','Mia split a cookie to teach me fractions. Biscuit ate both halves. Can you read our bake sale sign?']
+        ],
+        pizza:[
+          ['picnic','Grandma, I counted those cups myself! Can I figure out which is more, three quarters or two thirds?'],
+          ['poster','Grandma, your big sign gave me an idea. Could we draw which is more, three quarters or two thirds?'],
+          ['invite','Biscuit saved me some cake! Grandma, which is more, three quarters or two thirds?']
+        ],
+        picnic:[
+          ['pizza','Grandma, I figured out the pizza. Now I’m hosting! Plates first. How many cups do I need?'],
+          ['poster','The cookies sold! I hid two for our picnic, Grandma. Now how many cups should I pack?'],
+          ['invite','Biscuit’s bringing birthday cake to my picnic. Grandma, how many cups should I pack?']
+        ]
+      };
+      const line=greetings[id]?.find(([previous])=>memory[previous]);
+      return line ? [[scripts[id][0][0],line[1]],...scripts[id].slice(1)] : scripts[id];
+    }
+    if(id==='pizzaEnd' && memory.picnic){
+      return [scripts[id][0],['Rose','You counted the picnic cups and now you’re teaching me fractions. My little chef needs a bigger apron!'],[speakers[story],memory[story]]];
+    }
+    if (id==='finale') return [
+      ['Rose','Pull up a chair, neighbor. We saved you the seat under the diner awning.'],
+      ['Biscuit',memory.invite], ['Rose',memory.poster], ['Mia',memory.pizza], ['Mia',memory.picnic],
+      ['Biscuit','One last question. Are pajamas allowed this time?'],
+      ['Rose','Absolutely, Biscuit. But take the syrup out of your slipper first.']
+    ];
+    return memory[story] ? [...scripts[id],[speakers[story],memory[story]]] : scripts[id];
+  }
   function actor(name){
     const rose=name==='Rose', chick=name==='Mia';
     const coat=rose?'#dc4731':chick?'#f6bc39':'#fff2ce';
@@ -71,7 +114,7 @@ window.Storybook=(()=>{
       '</g></g></svg>';
   }
   function markup(id){
-    const names=[...new Set(scripts[id].slice(0,2).map(x=>x[0]))];
+    const names=id==='finale'?['Biscuit','Rose','Mia']:[...new Set(scripts[id].slice(0,2).map(x=>x[0]))];
     return '<section class="theatre scene-'+id+'" data-scene="'+id+'" aria-label="Town conversation">'+
       '<div class="stage" aria-hidden="true">'+names.map(n=>'<div class="actor '+n+'">'+actor(n)+'</div>').join('')+'</div>'+
       '<div class="line" tabindex="-1" aria-live="polite" aria-atomic="true"></div><div class="responses"></div></section>';
@@ -83,7 +126,7 @@ window.Storybook=(()=>{
   }
   function say(el,animate=true){
     reveal();
-    const text=el.querySelector('.line'), [who,words]=scripts[el.dataset.scene][+el.dataset.line];
+    const text=el.querySelector('.line'), [who,words]=dialogue(el.dataset.scene)[+el.dataset.line];
     const beats=[];let at=0;
     const name=document.createElement('strong');name.textContent=who;
     const fragment=document.createDocumentFragment();fragment.append(name);
@@ -161,7 +204,7 @@ window.Storybook=(()=>{
     return '';
   }
   function line(el,n=0,focus=false){
-    const id=el.dataset.scene, script=scripts[id], [who,words]=script[n], quiz=script.length===6;
+    const id=el.dataset.scene, script=dialogue(id), [who]=script[n], quiz=id!=='finale' && !endingStory[id];
     el.dataset.line=n;
     const stage=el.querySelector('.stage');
     stage.querySelector('.acting')?.remove();
@@ -179,7 +222,7 @@ window.Storybook=(()=>{
     stage.querySelector('.scenery')?.remove();
     stage.insertAdjacentHTML('beforeend','<div class="scenery">'+prop(id,n)+'</div>');
     el.querySelectorAll('.actor').forEach(a=>a.classList.toggle('speaking',a.classList.contains(who)));
-    if(!quiz||n>=2){
+    if(id!=='finale'&&(!quiz||n>=2)){
       const draw=directScene(stage,id,n),layer=stage.querySelector('.acting'),start=performance.now();
       const side=stage.children[1].classList.contains(who)?1:0;
       function frame(now){
@@ -192,7 +235,9 @@ window.Storybook=(()=>{
       frame(start);
     }
     const text=el.querySelector('.line'),buttons=el.querySelector('.responses');
-    text.style.setProperty('--speaker',stage.children[1].classList.contains(who)?'78%':'22%');
+    const actors=[...stage.querySelectorAll('.actor')];
+    const slot=actors.findIndex(a=>a.classList.contains(who));
+    text.style.setProperty('--speaker',id==='finale'?[17,50,83][slot]+'%':slot===1?'78%':'22%');
     if(quiz)voiceLabel();
     say(el,quiz||focus);
     buttons.replaceChildren();
@@ -203,7 +248,7 @@ window.Storybook=(()=>{
         if(quiz){auto=next===1&&!document.documentElement.classList.contains('still');el.classList.remove('paused-film');}
         if(next==='start'){document.dispatchEvent(new Event('story-ready'));return;}
         line(el,next,true);
-        if(next===4||next===3)document.dispatchEvent(new CustomEvent('story-sound',{detail:next===4?'idea':'think'}));
+        if(quiz&&(next===4||next===3))document.dispatchEvent(new CustomEvent('story-sound',{detail:next===4?'idea':'think'}));
       };
       buttons.append(b);
     }
@@ -213,7 +258,12 @@ window.Storybook=(()=>{
     }else if(quiz&&n===4)add('Try it with Haven →','start');
     else if(n===script.length-1)add('Read again',0,true);
     else add('Next →',n+1);
-    if(!quiz&&!el.querySelector('.practice-link')){
+    if(endingStory[id] && Object.values(Storybook.memories()).every(Boolean) && !el.querySelector('[data-action="town-ending"]')){
+      const finale=document.createElement('button');
+      finale.type='button';finale.dataset.action='town-ending';finale.textContent='Watch the town ending';
+      el.append(finale);
+    }
+    if(endingStory[id]&&!el.querySelector('.practice-link')){
       const practice=document.createElement('button');practice.className='plain practice-link';
       practice.dataset.action='practice';practice.textContent='Try this skill on your own';
       el.append(practice);

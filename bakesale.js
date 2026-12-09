@@ -9,7 +9,7 @@
   const note = 'Please put Rose’s Diner on the poster for our bake sale on Saturday at 10 AM in the park. You get to pick how it looks!';
   const image = { pie: 'art/pie.jpg', cupcakes: 'art/treats.jpg' };
   const timeOf = p => p.time || defaults.time;
-  const describe = p => 'Rose’s Bake Sale. ' + p.day + ' at ' + timeOf(p) + ' in the park. ' + p.color +
+  const describe = p => 'Rose’s Diner Bake Sale. ' + p.day + ' at ' + timeOf(p) + ' in the park. ' + p.color +
     ' lettering' + (p.size > 1 ? ' in large print' : '') + '. Cherry pie and cookies' + (p.cupcakes ? ' with frosted cupcakes.' : '.');
   const colorNames = Object.keys(colors).join('|');
   const colorsIn = new RegExp('\\b(' + colorNames + ')\\b', 'g');
@@ -40,7 +40,7 @@
     const namedColor = requestedColor(choices);
     const wantsColor = Boolean(text.match(colorsIn)) || /\bcolou?rs?\b/.test(text);
     if (namedColor) p.color = namedColor;
-    const bigger = /\b(?:easier to (?:read|see)|more readable|(?:hard|difficult|impossible) to (?:read|see)|(?:cant|cannot|couldnt|can barely|can hardly|struggling to) (?:read|see)|too small|bigger|larger|large print|big(?:ger)? (?:words|letters|text)|enlarge)\b/.test(choices);
+    const bigger = /\b(?:(?:easy|easier)[ -]to[ -](?:read|see)|more readable|(?:hard|difficult|impossible) to (?:read|see)|(?:cant|cannot|couldnt|can barely|can hardly|struggling to) (?:read|see)|too small|bigger|larger|large print|(?:big|large)(?:,? clear)? (?:words|letters|lettering|text|print)|enlarge)\b/.test(choices);
     const smaller = /\b(?:smaller|shrink|small print)\b/.test(choices);
     if (bigger || smaller) p.size = Math.max(0, Math.min(2, p.size + (bigger ? 1 : -1)));
     const cupcakes = /\bcup\s?cakes?\b/.test(text);
@@ -76,7 +76,7 @@
       if (old.time !== p.time) changes.push('changed the start time to ' + p.time);
       if (old.day !== p.day) changes.push('moved the sale to ' + p.day);
     }
-    const message = old ? 'I ' + changes.join(' and ') + '.' : 'Here’s your poster for the park. What would you change?';
+    const message = old ? 'I ' + changes.join(' and ') + '.' : bigger ? 'I used the biggest letters so people can read it from the bench. Check the day and time against Rose’s note.' : 'Here’s your poster for the park. What would you change?';
     return {kind:'poster', text: question ? (old ? message + ' ' : '') + question : message, state};
   }
   // Follow the visible edits, including undo, without putting images or duplicate history in storage.

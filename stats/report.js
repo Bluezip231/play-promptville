@@ -12,8 +12,16 @@ function drawRounds(){
  const note=document.createElement('p');
  note.textContent=feedNote+' Shared human rounds come from people who chose to share in the last 28 days. AI runs can be older. Small groups and repeat scores cannot prove someone learned.';
  const opened=new Map([...roundReport.querySelectorAll('details>summary')].map(x=>[x.textContent.split(' (')[0],x.parentElement.open]));
- roundReport.innerHTML=(custom?'':PVCharts.personal())+PVCharts.graphs([],ai,'Shared human rounds and recorded AI play',shared)+connection+gameStats;
- roundReport.prepend(note);
+ const personal=!custom&&PVRounds.records().some(r=>r.source==='human')?PVCharts.personal():'';
+ roundReport.innerHTML=PVCharts.graphs([],ai,'Rounds finished',shared)+gameStats+personal;
+ const chart=roundReport.querySelector('.round-chart');
+ const [people,robots,guide,definitions]=chart.querySelectorAll(':scope > p');
+ if(connection)people.textContent='Shared player counts are unavailable here.';
+ const details=document.createElement('details');
+ details.innerHTML='<summary>How are rounds counted?</summary>';
+ details.append(note,guide,definitions);
+ chart.append(details);
+ for(const el of [people,robots])el.classList.add('total');
  for(const el of roundReport.querySelectorAll('details>summary')){const key=el.textContent.split(' (')[0];if(opened.has(key))el.parentElement.open=opened.get(key);}
 }
 drawRounds();
@@ -64,8 +72,8 @@ function render({rows,visits,humanRounds}){
 }
 function unavailable(){
  connection='<p>Shared data is unavailable here.</p>';drawRounds();
- document.querySelector('h1').textContent='Your progress and game tests';
- $('intro').textContent='See what you’ve finished and how the game held up when we tried different ways of asking for help.';
+ document.querySelector('h1').textContent='Game results';
+ $('intro').textContent='Open a lesson to see where players got stuck.';
  $('status').textContent='Group totals aren’t connected here. Your game saves progress in this browser.';
 }
 if(custom||location.hostname==='127.0.0.1')fetch('/api/results',{credentials:'omit'}).then(r=>r.json()).then(render).catch(unavailable);else unavailable();

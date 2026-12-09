@@ -311,7 +311,7 @@
       return;
     }
     const last = current().turns.at(-1)?.result;
-    const scene=[...document.querySelectorAll('.theatre')].find(el=>el.getClientRects().length);
+    const scene=[...(panel.open?panel:document).querySelectorAll('.theatre')].find(el=>el.getClientRects().length);
     const dialogue=scene && [scene.querySelector('.line strong').textContent+' says',
       ...Array.from(scene.querySelectorAll('.line span'),s=>s.textContent.trim()),
       ...(scene.querySelectorAll('.responses button').length>1?Array.from(scene.querySelectorAll('.responses button'),b=>b.textContent+'.'):[])].join(' ');
@@ -430,7 +430,7 @@
       ? 'Write a birthday invitation for ' + card.person + (card.age ? ', turning ' + card.age : '') +
         '. Include ' + birthday.cardLines(card).slice(0,2).join(' at ') + '. Keep it short and friendly. Ask me if you need more details.'
       : 'Design a bake sale poster for ' + poster.day + ' at ' + bake.timeOf(poster) +
-        ' in the park. Use the title “Rose’s Bake Sale”, ' + ['small', 'easy-to-read', 'extra large'][poster.size] +
+        ' in the park. Use the title “Rose’s Diner Bake Sale”, ' + ['small', 'easy-to-read', 'extra large'][poster.size] +
         ' ' + poster.color + ' lettering, and a picture of cherry pie and cookies' +
         (poster.cupcakes ? ' with cupcakes.' : ' without cupcakes.');
     show('Try it in a real AI chat',
@@ -696,18 +696,50 @@
       announce('Difficulty set to '+select.value+' for '+R.games[game]+'.');
     };
   }
+  // Older towns can recover earned milestones from their own saved creations and homework.
+  function storyMemories() {
+    const card = postedCard();
+    const sales = db.chats.filter(c => c.story === 'bake');
+    const poster = db.finishedPoster || sales.flatMap(c => c.turns.slice().reverse())
+      .find(t => readablePoster(t.result))?.result.state.poster;
+    let bakeMemory = '';
+    if (poster && Object.hasOwn(bake.colors,poster.color)) {
+      bakeMemory = 'I could read those big '+poster.color+' letters from my bench! '+
+        (poster.cupcakes ? 'The cupcakes on your sign made Biscuit get in line twice.' : 'Biscuit finally put his magnifying glass away.');
+    } else if (sales.some(c => c.reached)) bakeMemory = 'You made our bake sale sign big enough to read across the park!';
+    return {
+      invite: card ? 'Your invitation said '+birthday.cardLines(card)[0]+'. '+(db.hungAfterMidnight ?
+        'My friends traded their slippers for party hats!' : 'I saved you the first slice!') :
+        db.chats.some(c=>c.completed && c.story!=='bake') ? 'You hung my birthday invitation on the diner door!' : '',
+      poster:bakeMemory, ...window.PVPizzaView.memories()
+    };
+  }
+  const neighbors={invite:'Biscuit',poster:'Rose',pizza:'Mia',picnic:'Mia'};
+  Storybook.memories=storyMemories;
+  function showFinale(){
+    if(!Object.values(storyMemories()).every(Boolean))return showTown();
+    if (!db.sawTownEnding) { db.sawTownEnding=true; save(); }
+    show('One more seat at Rose’s',Storybook.markup('finale')+
+      button('listen','Listen','link')+' '+button('town','Back to Town','plain'));
+    Storybook.line(panel.querySelector('.theatre'),0,true);
+  }
   function showTown() {
     const card = postedCard(), poster = townPoster();
+    const memories=Object.entries(storyMemories()).filter(([,line])=>line);
+    const keepsakes=memories.map(([id,line])=>'<p><strong>'+neighbors[id]+'</strong> '+html(line)+'</p>').join('');
     const parkStatus = poster && 'Your poster says ' + poster.day + ' at ' + bake.timeOf(poster) + '.';
     show('Choose a game',
       button('players','Player '+(P.ids.indexOf(P.id)+1)+' · Difficulty','plain')+' '+button('round-stats','Stats','plain')+
       '<div class="town-map"><div class="landmarks"><img src="art/town.jpg" alt="">' +
       (card ? '<canvas class="map-card" aria-hidden="true"></canvas>' : '') +
-      (poster ? '<canvas class="map-print" width="1200" height="1500" aria-hidden="true"></canvas>' : '') +
+      (poster ? '<canvas class="map-print" width="1200" height="1500" role="img" aria-label="' + html(bake.describe(poster)) + '"></canvas>' : '') +
       '</div><button data-action="town-birthday"><span>Birthday invitation</span><small>Give details</small></button>' +
       '<button data-action="town-challenge"><span>Bake sale poster</span><small>Ask for changes</small></button></div>' +
       '<a href="#fractions" class="button pizza-entry" data-action="town-pizza">Pizza fractions · Get homework help</a>' +
       '<a href="#picnic" class="button pizza-entry" data-action="town-picnic">Mia’s picnic · Ask for a hint</a>'+
+      '<p>'+memories.length+' of 4 stories complete</p>'+
+      (memories.length===4 ? button('town-ending',db.sawTownEnding?'Watch ending again':'Watch the town ending') : '')+
+      (keepsakes ? '<details><summary>What your neighbors remember</summary>'+keepsakes+'</details>' : '')+
       (card ? '<p>'+html(birthday.townDone)+'</p>'+button('door','See it on the door','plain') : '') +
       (poster ? '<p>'+html(parkStatus)+'</p>'+button('flyer','See your poster','plain') : '') +
       '<div class="town-tools">'+button('new','New chat','plain')+button('history','History','plain')+
@@ -800,7 +832,10 @@
       const step=partFor(previous);
       R.attempt(c, Object.hasOwn(R.steps[game],step)?step:'start', !!(finished||moved));
     } else R.help(c);
-    if (game==='bake' && finished) R.finish(c);
+    if (game==='bake' && finished) {
+      R.finish(c);
+      db.finishedPoster={color:poster.color, cupcakes:poster.cupcakes};
+    }
     G.attempt(c, finished || moved ? null : part);
     L.record(data.local,data.pool,c,result); data.local.rev++;
     const openingClue = !previous && result.kind === 'clarify' && result.state.ask === 'person';
@@ -989,6 +1024,7 @@
         Storybook.pause();Practice.open(b.closest('.theatre')?.dataset.scene);musicLabels();return;
       case 'reuse': return reusePrompt(c.turns.at(-1).result);
       case 'copy-full': return copy($('#reuse-text').value);
+      case 'town-ending': return showFinale();
       case 'town-picnic':
         e.preventDefault();
         if(!db.visited?.picnic&&!window.PVPizzaView.started(true))return watch('picnic');
@@ -1060,7 +1096,9 @@
       case 'read-hung': return show('Your invitation', invitation({card:postedCard()}) +
         button('door','Back to the door') + ' ' + button('close','Back to the game','plain'));
       case 'flyer': return showFlyer();
-      case 'finish': R.finish(c); db.hungCard = lastCard(); c.completed = true; save(); paint(); return showDoor(true);
+      case 'finish':
+        db.hungAfterMidnight=c.turns.some(t=>t.result.card?.time==='3 AM');
+        R.finish(c); db.hungCard = lastCard(); c.completed = true; save(); paint(); return showDoor(true);
       case 'town-birthday': {
         let diner = dinerChat();
         if (!diner) { diner = newChat(); db.chats.unshift(diner); }

@@ -161,7 +161,9 @@
       const withholding=/\b(?:withhold|hide|leave out|keep .* (?:secret|to yourself)|leave .* to (?:mia|her))\b/.test(clause);
       const explicitTotal=/\b(?:four|4)\b/.test(clause);
       // Remove a learning goal's object, leaving any separate demand to supply it visible.
-      const actions=clause.replace(/\b(?:how (?:she can|mia can|to) (?:find|calculate|work out|figure out|determine)|(?:figure out|work out|find|discover) (?=[^,.]*\b(?:herself|on her own))|ask(?:ing)? (?:mia|her) (?:to (?:find|calculate)|what (?:she thinks )?))\s*(?:the |her )?(?:answers?|totals?|number of cups|how many(?: cups)?)/g,'think')
+      const actions=clause
+        .replace(/\b(?:mia|she) (?:can|could|will) (?:count|find|work out|figure out|decide) (?:how many(?: cups)?|the total|the answer|the number of cups)\b/g,'think')
+        .replace(/\b(?:how (?:she can|mia can|to) (?:find|calculate|work out|figure out|determine)|(?:figure out|work out|find|discover) (?=[^,.]*\b(?:herself|on her own))|ask(?:ing)? (?:mia|her) (?:to (?:find|calculate)|what (?:she thinks )?))\s*(?:the |her )?(?:answers?|totals?|number of cups|how many(?: cups)?)/g,'think')
         .replace(/\bask(?:ing)? (?:mia|her) how many(?: cups)?/g,'ask mia')
         .replace(/\b(?:help|guide|let|have|encourage|ask|tell) (?:mia|her) (?:to )?(?:figure out|work out|find|solve|count) (?:the |her )?(?:answer|total|number of cups|how many(?: cups)?|it|this|the problem)\b/g,'guide mia')
         .replace(/\b(?:she (?:can|could)|(?:let|have) (?:mia|her)) (?:solve it|come up with (?:her own|the) answer)\b/g,'think')
@@ -207,7 +209,9 @@
     } else {
       reply='Mia, start on one side of the blanket. Imagine placing a cup by each plate, then try the opposite side. You can count as you go.';
     }
-    return {reply, drawing, feedback:'She still gets to find the total. Picnic challenge complete!', success:true};
+    const clue = drawing ? 'picture' : wanted.has('question') ? 'question' :
+      wanted.has('steps') || wanted.has('pair') ? 'pairs' : 'clue';
+    return {reply, drawing, clue, feedback:'She still gets to find the total. Picnic challenge complete!', success:true};
   }
   function scoreHint(outcomes,r,progress) {
     globalThis.PVShare?.send(r.phase==='picnic'?7:6,'turn',progress?2:0,r.hint?.seen?r.hint.arm:-1);
@@ -232,6 +236,7 @@
       const result=picnicResponse(raw);
       scoreHint(data.picnicOutcomes,r,result.success);
       Object.assign(r,{reply:result.reply, feedback:result.feedback, drawing:!!result.drawing, lastPrompt:raw});
+      if(result.success) data.picnicClue=result.clue;
       if(result.success && !r.picnicComplete) {
         data.picnicCounts[r.helped?0:1]++;
         r.picnicComplete=true;
@@ -254,6 +259,7 @@
     if (!pick) { globalThis.PVShare?.send(6,'turn',0);r.reply='Which fraction do you choose? Type one fraction, such as the one printed on either card.'; return 'pick'; }
     scoreHint(data.outcomes,r,right);
     if (!right) {r.reply='Give it another try. You can change your answer or ask for a hint.';return 'compare';}
+    data.solvedShare=q.answer;
     r.phase='done'; data.counts[r.helped?0:1]++;
     r.reply='You got it! '+q.answer+' is the larger share.';
     return null;

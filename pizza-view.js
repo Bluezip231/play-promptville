@@ -248,6 +248,23 @@
     open(){const picnic=location.hash==='#picnic';select(picnic);enterRound();save();root.hidden=false;render();route(picnic);},
     close(){observer.disconnect();root.hidden=true;},
     reset(){data=F.initial();save();},
+    memories(){
+      const rounds=[data.round,data.otherRound].filter(Boolean);
+      const solved=rounds.find(r=>r.phase==='done');
+      const picnic=rounds.find(r=>r.phase==='picnic' && r.picnicComplete);
+      const share=data.solvedShare || (solved && F.questions[solved.index]?.answer);
+      const clue=data.picnicClue || (picnic?.lastPrompt && F.picnicResponse(picnic.lastPrompt).clue);
+      const clues={
+        picture:'You asked for a picture of the plates. I could count the cups myself!',
+        question:'You asked Haven to give me a question. I got to do the counting!',
+        pairs:'You helped me match a cup to each plate. Even Grandma got one!',
+        clue:'You left the counting to me. I worked out the cups one side at a time!'
+      };
+      return {
+        pizza: data.counts.some(Boolean) && (share ? 'You helped me compare pizza slices. We found the bigger share was '+share+'!' : 'You helped me find the bigger share of pizza.'),
+        picnic: data.picnicCounts.some(Boolean) && (clues[clue] || 'You helped me work out how many cups to pack.')
+      };
+    },
     counts(picnic=false){return picnic?data.picnicCounts:data.counts;},
     listening(){return [$('#pizza-who').textContent,$('#pizza-note').textContent,board.hidden?$('#pizza-picks').innerText:board.innerText,reply.textContent,$('#picnic-feedback').textContent].join('. ');}
   };

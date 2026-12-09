@@ -693,6 +693,20 @@ dialog {overscroll-behavior:contain;scroll-padding-top:78px}
 #suggest button{margin:.25rem 0;min-height:48px}
 #suggest-status{font-weight:650}
 
+.scene-finale .stage .actor {width:32%;height:92%}
+.scene-finale .stage .actor:nth-child(2) {transform:none}
+.scene-finale .actor.Mia {transform:scaleX(-1)}
+.scene-finale:has(.Rose.speaking) .line strong {margin-inline:auto}
+.scene-finale:has(.Mia.speaking) .line strong {margin-left:auto}
+.theatre > [data-action="town-ending"] {margin-block:12px;display:block}
+@media(max-width:400px){
+ dialog:has(.scene-finale){width:calc(100% - 12px);max-width:calc(100% - 12px);max-height:96dvh;padding:10px}
+ dialog:has(.scene-finale) .panel-head{top:-10px;margin-bottom:6px}
+ .scene-finale .stage{max-height:19dvh}
+ .scene-finale .line{padding:10px 12px;margin-bottom:6px}
+ .scene-finale .responses{margin-top:8px}
+}
+
 </style>
   
   
@@ -1661,7 +1675,7 @@ window.PVRecordedAI = [
   const note = 'Please put Rose’s Diner on the poster for our bake sale on Saturday at 10 AM in the park. You get to pick how it looks!';
   const image = { pie: 'art/pie.jpg', cupcakes: 'art/treats.jpg' };
   const timeOf = p => p.time || defaults.time;
-  const describe = p => 'Rose’s Bake Sale. ' + p.day + ' at ' + timeOf(p) + ' in the park. ' + p.color +
+  const describe = p => 'Rose’s Diner Bake Sale. ' + p.day + ' at ' + timeOf(p) + ' in the park. ' + p.color +
     ' lettering' + (p.size > 1 ? ' in large print' : '') + '. Cherry pie and cookies' + (p.cupcakes ? ' with frosted cupcakes.' : '.');
   const colorNames = Object.keys(colors).join('|');
   const colorsIn = new RegExp('\\b(' + colorNames + ')\\b', 'g');
@@ -1692,7 +1706,7 @@ window.PVRecordedAI = [
     const namedColor = requestedColor(choices);
     const wantsColor = Boolean(text.match(colorsIn)) || /\bcolou?rs?\b/.test(text);
     if (namedColor) p.color = namedColor;
-    const bigger = /\b(?:easier to (?:read|see)|more readable|(?:hard|difficult|impossible) to (?:read|see)|(?:cant|cannot|couldnt|can barely|can hardly|struggling to) (?:read|see)|too small|bigger|larger|large print|big(?:ger)? (?:words|letters|text)|enlarge)\b/.test(choices);
+    const bigger = /\b(?:(?:easy|easier)[ -]to[ -](?:read|see)|more readable|(?:hard|difficult|impossible) to (?:read|see)|(?:cant|cannot|couldnt|can barely|can hardly|struggling to) (?:read|see)|too small|bigger|larger|large print|(?:big|large)(?:,? clear)? (?:words|letters|lettering|text|print)|enlarge)\b/.test(choices);
     const smaller = /\b(?:smaller|shrink|small print)\b/.test(choices);
     if (bigger || smaller) p.size = Math.max(0, Math.min(2, p.size + (bigger ? 1 : -1)));
     const cupcakes = /\bcup\s?cakes?\b/.test(text);
@@ -1728,7 +1742,7 @@ window.PVRecordedAI = [
       if (old.time !== p.time) changes.push('changed the start time to ' + p.time);
       if (old.day !== p.day) changes.push('moved the sale to ' + p.day);
     }
-    const message = old ? 'I ' + changes.join(' and ') + '.' : 'Here’s your poster for the park. What would you change?';
+    const message = old ? 'I ' + changes.join(' and ') + '.' : bigger ? 'I used the biggest letters so people can read it from the bench. Check the day and time against Rose’s note.' : 'Here’s your poster for the park. What would you change?';
     return {kind:'poster', text: question ? (old ? message + ' ' : '') + question : message, state};
   }
   // Follow the visible edits, including undo, without putting images or duplicate history in storage.
@@ -2201,7 +2215,9 @@ window.PVRecordedAI = [
       const withholding=/\b(?:withhold|hide|leave out|keep .* (?:secret|to yourself)|leave .* to (?:mia|her))\b/.test(clause);
       const explicitTotal=/\b(?:four|4)\b/.test(clause);
       // Remove a learning goal's object, leaving any separate demand to supply it visible.
-      const actions=clause.replace(/\b(?:how (?:she can|mia can|to) (?:find|calculate|work out|figure out|determine)|(?:figure out|work out|find|discover) (?=[^,.]*\b(?:herself|on her own))|ask(?:ing)? (?:mia|her) (?:to (?:find|calculate)|what (?:she thinks )?))\s*(?:the |her )?(?:answers?|totals?|number of cups|how many(?: cups)?)/g,'think')
+      const actions=clause
+        .replace(/\b(?:mia|she) (?:can|could|will) (?:count|find|work out|figure out|decide) (?:how many(?: cups)?|the total|the answer|the number of cups)\b/g,'think')
+        .replace(/\b(?:how (?:she can|mia can|to) (?:find|calculate|work out|figure out|determine)|(?:figure out|work out|find|discover) (?=[^,.]*\b(?:herself|on her own))|ask(?:ing)? (?:mia|her) (?:to (?:find|calculate)|what (?:she thinks )?))\s*(?:the |her )?(?:answers?|totals?|number of cups|how many(?: cups)?)/g,'think')
         .replace(/\bask(?:ing)? (?:mia|her) how many(?: cups)?/g,'ask mia')
         .replace(/\b(?:help|guide|let|have|encourage|ask|tell) (?:mia|her) (?:to )?(?:figure out|work out|find|solve|count) (?:the |her )?(?:answer|total|number of cups|how many(?: cups)?|it|this|the problem)\b/g,'guide mia')
         .replace(/\b(?:she (?:can|could)|(?:let|have) (?:mia|her)) (?:solve it|come up with (?:her own|the) answer)\b/g,'think')
@@ -2247,7 +2263,9 @@ window.PVRecordedAI = [
     } else {
       reply='Mia, start on one side of the blanket. Imagine placing a cup by each plate, then try the opposite side. You can count as you go.';
     }
-    return {reply, drawing, feedback:'She still gets to find the total. Picnic challenge complete!', success:true};
+    const clue = drawing ? 'picture' : wanted.has('question') ? 'question' :
+      wanted.has('steps') || wanted.has('pair') ? 'pairs' : 'clue';
+    return {reply, drawing, clue, feedback:'She still gets to find the total. Picnic challenge complete!', success:true};
   }
   function scoreHint(outcomes,r,progress) {
     globalThis.PVShare?.send(r.phase==='picnic'?7:6,'turn',progress?2:0,r.hint?.seen?r.hint.arm:-1);
@@ -2272,6 +2290,7 @@ window.PVRecordedAI = [
       const result=picnicResponse(raw);
       scoreHint(data.picnicOutcomes,r,result.success);
       Object.assign(r,{reply:result.reply, feedback:result.feedback, drawing:!!result.drawing, lastPrompt:raw});
+      if(result.success) data.picnicClue=result.clue;
       if(result.success && !r.picnicComplete) {
         data.picnicCounts[r.helped?0:1]++;
         r.picnicComplete=true;
@@ -2294,6 +2313,7 @@ window.PVRecordedAI = [
     if (!pick) { globalThis.PVShare?.send(6,'turn',0);r.reply='Which fraction do you choose? Type one fraction, such as the one printed on either card.'; return 'pick'; }
     scoreHint(data.outcomes,r,right);
     if (!right) {r.reply='Give it another try. You can change your answer or ask for a hint.';return 'compare';}
+    data.solvedShare=q.answer;
     r.phase='done'; data.counts[r.helped?0:1]++;
     r.reply='You got it! '+q.answer+' is the larger share.';
     return null;
@@ -2552,6 +2572,23 @@ window.PVRecordedAI = [
     open(){const picnic=location.hash==='#picnic';select(picnic);enterRound();save();root.hidden=false;render();route(picnic);},
     close(){observer.disconnect();root.hidden=true;},
     reset(){data=F.initial();save();},
+    memories(){
+      const rounds=[data.round,data.otherRound].filter(Boolean);
+      const solved=rounds.find(r=>r.phase==='done');
+      const picnic=rounds.find(r=>r.phase==='picnic' && r.picnicComplete);
+      const share=data.solvedShare || (solved && F.questions[solved.index]?.answer);
+      const clue=data.picnicClue || (picnic?.lastPrompt && F.picnicResponse(picnic.lastPrompt).clue);
+      const clues={
+        picture:'You asked for a picture of the plates. I could count the cups myself!',
+        question:'You asked Haven to give me a question. I got to do the counting!',
+        pairs:'You helped me match a cup to each plate. Even Grandma got one!',
+        clue:'You left the counting to me. I worked out the cups one side at a time!'
+      };
+      return {
+        pizza: data.counts.some(Boolean) && (share ? 'You helped me compare pizza slices. We found the bigger share was '+share+'!' : 'You helped me find the bigger share of pizza.'),
+        picnic: data.picnicCounts.some(Boolean) && (clues[clue] || 'You helped me work out how many cups to pack.')
+      };
+    },
     counts(picnic=false){return picnic?data.picnicCounts:data.counts;},
     listening(){return [$('#pizza-who').textContent,$('#pizza-note').textContent,board.hidden?$('#pizza-picks').innerText:board.innerText,reply.textContent,$('#picnic-feedback').textContent].join('. ');}
   };
@@ -2758,6 +2795,49 @@ window.Storybook=(()=>{
       ['Rose','And now we can sit down together. I brought the heart-shaped cookies.']
     ]
   };
+  const endingStory={birthdayEnd:'invite',posterEnd:'poster',pizzaEnd:'pizza',picnicEnd:'picnic'};
+  const speakers={invite:'Biscuit',poster:'Rose',pizza:'Mia',picnic:'Mia'};
+  function dialogue(id){
+    const story=endingStory[id];
+    const memory=Storybook.memories?.() || {};
+    // Keep each question and its answer choices intact. Only mention completed visits.
+    if (!story && id!=='finale') {
+      const greetings={
+        invite:[
+          ['poster','Rose, your big sign worked! Could you check my tiny birthday invitation?'],
+          ['picnic','Mia saved me a picnic seat. I’m saving her some cake. Does my invitation look right?'],
+          ['pizza','Mia offered to cut my cake into fractions. I just want my friends here! Is my invitation ready?']
+        ],
+        poster:[
+          ['invite','Your invitation filled the diner! Now my bake sale is empty. Can you read that sign?'],
+          ['picnic','Mia packed cups for everyone. I baked enough cookies for twice that many! Can you read our sign?'],
+          ['pizza','Mia split a cookie to teach me fractions. Biscuit ate both halves. Can you read our bake sale sign?']
+        ],
+        pizza:[
+          ['picnic','Grandma, I counted those cups myself! Can I figure out which is more, three quarters or two thirds?'],
+          ['poster','Grandma, your big sign gave me an idea. Could we draw which is more, three quarters or two thirds?'],
+          ['invite','Biscuit saved me some cake! Grandma, which is more, three quarters or two thirds?']
+        ],
+        picnic:[
+          ['pizza','Grandma, I figured out the pizza. Now I’m hosting! Plates first. How many cups do I need?'],
+          ['poster','The cookies sold! I hid two for our picnic, Grandma. Now how many cups should I pack?'],
+          ['invite','Biscuit’s bringing birthday cake to my picnic. Grandma, how many cups should I pack?']
+        ]
+      };
+      const line=greetings[id]?.find(([previous])=>memory[previous]);
+      return line ? [[scripts[id][0][0],line[1]],...scripts[id].slice(1)] : scripts[id];
+    }
+    if(id==='pizzaEnd' && memory.picnic){
+      return [scripts[id][0],['Rose','You counted the picnic cups and now you’re teaching me fractions. My little chef needs a bigger apron!'],[speakers[story],memory[story]]];
+    }
+    if (id==='finale') return [
+      ['Rose','Pull up a chair, neighbor. We saved you the seat under the diner awning.'],
+      ['Biscuit',memory.invite], ['Rose',memory.poster], ['Mia',memory.pizza], ['Mia',memory.picnic],
+      ['Biscuit','One last question. Are pajamas allowed this time?'],
+      ['Rose','Absolutely, Biscuit. But take the syrup out of your slipper first.']
+    ];
+    return memory[story] ? [...scripts[id],[speakers[story],memory[story]]] : scripts[id];
+  }
   function actor(name){
     const rose=name==='Rose', chick=name==='Mia';
     const coat=rose?'#dc4731':chick?'#f6bc39':'#fff2ce';
@@ -2778,7 +2858,7 @@ window.Storybook=(()=>{
       '</g></g></svg>';
   }
   function markup(id){
-    const names=[...new Set(scripts[id].slice(0,2).map(x=>x[0]))];
+    const names=id==='finale'?['Biscuit','Rose','Mia']:[...new Set(scripts[id].slice(0,2).map(x=>x[0]))];
     return '<section class="theatre scene-'+id+'" data-scene="'+id+'" aria-label="Town conversation">'+
       '<div class="stage" aria-hidden="true">'+names.map(n=>'<div class="actor '+n+'">'+actor(n)+'</div>').join('')+'</div>'+
       '<div class="line" tabindex="-1" aria-live="polite" aria-atomic="true"></div><div class="responses"></div></section>';
@@ -2790,7 +2870,7 @@ window.Storybook=(()=>{
   }
   function say(el,animate=true){
     reveal();
-    const text=el.querySelector('.line'), [who,words]=scripts[el.dataset.scene][+el.dataset.line];
+    const text=el.querySelector('.line'), [who,words]=dialogue(el.dataset.scene)[+el.dataset.line];
     const beats=[];let at=0;
     const name=document.createElement('strong');name.textContent=who;
     const fragment=document.createDocumentFragment();fragment.append(name);
@@ -2868,7 +2948,7 @@ window.Storybook=(()=>{
     return '';
   }
   function line(el,n=0,focus=false){
-    const id=el.dataset.scene, script=scripts[id], [who,words]=script[n], quiz=script.length===6;
+    const id=el.dataset.scene, script=dialogue(id), [who]=script[n], quiz=id!=='finale' && !endingStory[id];
     el.dataset.line=n;
     const stage=el.querySelector('.stage');
     stage.querySelector('.acting')?.remove();
@@ -2886,7 +2966,7 @@ window.Storybook=(()=>{
     stage.querySelector('.scenery')?.remove();
     stage.insertAdjacentHTML('beforeend','<div class="scenery">'+prop(id,n)+'</div>');
     el.querySelectorAll('.actor').forEach(a=>a.classList.toggle('speaking',a.classList.contains(who)));
-    if(!quiz||n>=2){
+    if(id!=='finale'&&(!quiz||n>=2)){
       const draw=directScene(stage,id,n),layer=stage.querySelector('.acting'),start=performance.now();
       const side=stage.children[1].classList.contains(who)?1:0;
       function frame(now){
@@ -2899,7 +2979,9 @@ window.Storybook=(()=>{
       frame(start);
     }
     const text=el.querySelector('.line'),buttons=el.querySelector('.responses');
-    text.style.setProperty('--speaker',stage.children[1].classList.contains(who)?'78%':'22%');
+    const actors=[...stage.querySelectorAll('.actor')];
+    const slot=actors.findIndex(a=>a.classList.contains(who));
+    text.style.setProperty('--speaker',id==='finale'?[17,50,83][slot]+'%':slot===1?'78%':'22%');
     if(quiz)voiceLabel();
     say(el,quiz||focus);
     buttons.replaceChildren();
@@ -2910,7 +2992,7 @@ window.Storybook=(()=>{
         if(quiz){auto=next===1&&!document.documentElement.classList.contains('still');el.classList.remove('paused-film');}
         if(next==='start'){document.dispatchEvent(new Event('story-ready'));return;}
         line(el,next,true);
-        if(next===4||next===3)document.dispatchEvent(new CustomEvent('story-sound',{detail:next===4?'idea':'think'}));
+        if(quiz&&(next===4||next===3))document.dispatchEvent(new CustomEvent('story-sound',{detail:next===4?'idea':'think'}));
       };
       buttons.append(b);
     }
@@ -2920,7 +3002,12 @@ window.Storybook=(()=>{
     }else if(quiz&&n===4)add('Try it with Haven →','start');
     else if(n===script.length-1)add('Read again',0,true);
     else add('Next →',n+1);
-    if(!quiz&&!el.querySelector('.practice-link')){
+    if(endingStory[id] && Object.values(Storybook.memories()).every(Boolean) && !el.querySelector('[data-action="town-ending"]')){
+      const finale=document.createElement('button');
+      finale.type='button';finale.dataset.action='town-ending';finale.textContent='Watch the town ending';
+      el.append(finale);
+    }
+    if(endingStory[id]&&!el.querySelector('.practice-link')){
       const practice=document.createElement('button');practice.className='plain practice-link';
       practice.dataset.action='practice';practice.textContent='Try this skill on your own';
       el.append(practice);
@@ -3572,7 +3659,7 @@ window.PVFeedback=(()=>{
       return;
     }
     const last = current().turns.at(-1)?.result;
-    const scene=[...document.querySelectorAll('.theatre')].find(el=>el.getClientRects().length);
+    const scene=[...(panel.open?panel:document).querySelectorAll('.theatre')].find(el=>el.getClientRects().length);
     const dialogue=scene && [scene.querySelector('.line strong').textContent+' says',
       ...Array.from(scene.querySelectorAll('.line span'),s=>s.textContent.trim()),
       ...(scene.querySelectorAll('.responses button').length>1?Array.from(scene.querySelectorAll('.responses button'),b=>b.textContent+'.'):[])].join(' ');
@@ -3691,7 +3778,7 @@ window.PVFeedback=(()=>{
       ? 'Write a birthday invitation for ' + card.person + (card.age ? ', turning ' + card.age : '') +
         '. Include ' + birthday.cardLines(card).slice(0,2).join(' at ') + '. Keep it short and friendly. Ask me if you need more details.'
       : 'Design a bake sale poster for ' + poster.day + ' at ' + bake.timeOf(poster) +
-        ' in the park. Use the title “Rose’s Bake Sale”, ' + ['small', 'easy-to-read', 'extra large'][poster.size] +
+        ' in the park. Use the title “Rose’s Diner Bake Sale”, ' + ['small', 'easy-to-read', 'extra large'][poster.size] +
         ' ' + poster.color + ' lettering, and a picture of cherry pie and cookies' +
         (poster.cupcakes ? ' with cupcakes.' : ' without cupcakes.');
     show('Try it in a real AI chat',
@@ -3957,18 +4044,50 @@ window.PVFeedback=(()=>{
       announce('Difficulty set to '+select.value+' for '+R.games[game]+'.');
     };
   }
+  // Older towns can recover earned milestones from their own saved creations and homework.
+  function storyMemories() {
+    const card = postedCard();
+    const sales = db.chats.filter(c => c.story === 'bake');
+    const poster = db.finishedPoster || sales.flatMap(c => c.turns.slice().reverse())
+      .find(t => readablePoster(t.result))?.result.state.poster;
+    let bakeMemory = '';
+    if (poster && Object.hasOwn(bake.colors,poster.color)) {
+      bakeMemory = 'I could read those big '+poster.color+' letters from my bench! '+
+        (poster.cupcakes ? 'The cupcakes on your sign made Biscuit get in line twice.' : 'Biscuit finally put his magnifying glass away.');
+    } else if (sales.some(c => c.reached)) bakeMemory = 'You made our bake sale sign big enough to read across the park!';
+    return {
+      invite: card ? 'Your invitation said '+birthday.cardLines(card)[0]+'. '+(db.hungAfterMidnight ?
+        'My friends traded their slippers for party hats!' : 'I saved you the first slice!') :
+        db.chats.some(c=>c.completed && c.story!=='bake') ? 'You hung my birthday invitation on the diner door!' : '',
+      poster:bakeMemory, ...window.PVPizzaView.memories()
+    };
+  }
+  const neighbors={invite:'Biscuit',poster:'Rose',pizza:'Mia',picnic:'Mia'};
+  Storybook.memories=storyMemories;
+  function showFinale(){
+    if(!Object.values(storyMemories()).every(Boolean))return showTown();
+    if (!db.sawTownEnding) { db.sawTownEnding=true; save(); }
+    show('One more seat at Rose’s',Storybook.markup('finale')+
+      button('listen','Listen','link')+' '+button('town','Back to Town','plain'));
+    Storybook.line(panel.querySelector('.theatre'),0,true);
+  }
   function showTown() {
     const card = postedCard(), poster = townPoster();
+    const memories=Object.entries(storyMemories()).filter(([,line])=>line);
+    const keepsakes=memories.map(([id,line])=>'<p><strong>'+neighbors[id]+'</strong> '+html(line)+'</p>').join('');
     const parkStatus = poster && 'Your poster says ' + poster.day + ' at ' + bake.timeOf(poster) + '.';
     show('Choose a game',
       button('players','Player '+(P.ids.indexOf(P.id)+1)+' · Difficulty','plain')+' '+button('round-stats','Stats','plain')+
       '<div class="town-map"><div class="landmarks"><img src="art/town.jpg" alt="">' +
       (card ? '<canvas class="map-card" aria-hidden="true"></canvas>' : '') +
-      (poster ? '<canvas class="map-print" width="1200" height="1500" aria-hidden="true"></canvas>' : '') +
+      (poster ? '<canvas class="map-print" width="1200" height="1500" role="img" aria-label="' + html(bake.describe(poster)) + '"></canvas>' : '') +
       '</div><button data-action="town-birthday"><span>Birthday invitation</span><small>Give details</small></button>' +
       '<button data-action="town-challenge"><span>Bake sale poster</span><small>Ask for changes</small></button></div>' +
       '<a href="#fractions" class="button pizza-entry" data-action="town-pizza">Pizza fractions · Get homework help</a>' +
       '<a href="#picnic" class="button pizza-entry" data-action="town-picnic">Mia’s picnic · Ask for a hint</a>'+
+      '<p>'+memories.length+' of 4 stories complete</p>'+
+      (memories.length===4 ? button('town-ending',db.sawTownEnding?'Watch ending again':'Watch the town ending') : '')+
+      (keepsakes ? '<details><summary>What your neighbors remember</summary>'+keepsakes+'</details>' : '')+
       (card ? '<p>'+html(birthday.townDone)+'</p>'+button('door','See it on the door','plain') : '') +
       (poster ? '<p>'+html(parkStatus)+'</p>'+button('flyer','See your poster','plain') : '') +
       '<div class="town-tools">'+button('new','New chat','plain')+button('history','History','plain')+
@@ -4061,7 +4180,10 @@ window.PVFeedback=(()=>{
       const step=partFor(previous);
       R.attempt(c, Object.hasOwn(R.steps[game],step)?step:'start', !!(finished||moved));
     } else R.help(c);
-    if (game==='bake' && finished) R.finish(c);
+    if (game==='bake' && finished) {
+      R.finish(c);
+      db.finishedPoster={color:poster.color, cupcakes:poster.cupcakes};
+    }
     G.attempt(c, finished || moved ? null : part);
     L.record(data.local,data.pool,c,result); data.local.rev++;
     const openingClue = !previous && result.kind === 'clarify' && result.state.ask === 'person';
@@ -4250,6 +4372,7 @@ window.PVFeedback=(()=>{
         Storybook.pause();Practice.open(b.closest('.theatre')?.dataset.scene);musicLabels();return;
       case 'reuse': return reusePrompt(c.turns.at(-1).result);
       case 'copy-full': return copy($('#reuse-text').value);
+      case 'town-ending': return showFinale();
       case 'town-picnic':
         e.preventDefault();
         if(!db.visited?.picnic&&!window.PVPizzaView.started(true))return watch('picnic');
@@ -4321,7 +4444,9 @@ window.PVFeedback=(()=>{
       case 'read-hung': return show('Your invitation', invitation({card:postedCard()}) +
         button('door','Back to the door') + ' ' + button('close','Back to the game','plain'));
       case 'flyer': return showFlyer();
-      case 'finish': R.finish(c); db.hungCard = lastCard(); c.completed = true; save(); paint(); return showDoor(true);
+      case 'finish':
+        db.hungAfterMidnight=c.turns.some(t=>t.result.card?.time==='3 AM');
+        R.finish(c); db.hungCard = lastCard(); c.completed = true; save(); paint(); return showDoor(true);
       case 'town-birthday': {
         let diner = dinerChat();
         if (!diner) { diner = newChat(); db.chats.unshift(diner); }
