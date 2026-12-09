@@ -6,21 +6,23 @@
   <meta name="theme-color" content="#fff1cf">
   <link rel="icon" href="data:,">
   <title>Promptville · Learn to chat with AI</title>
-  <link rel="stylesheet" href="style.css?v=town11">
-  <script defer src="metrics.js?v=town11"></script>
-  <script defer src="clock.js?v=town11"></script>
-  <script defer src="birthday.js?v=town11"></script>
-  <script defer src="bakesale.js?v=town11"></script>
-  <script defer src="poster.js?v=town11"></script>
-  <script defer src="learning.js?v=town11"></script>
-  <script defer src="fractions.js?v=town11"></script>
-  <script defer src="pizza-view.js?v=town11"></script>
-  <script defer src="overture.js?v=town11"></script>
-  <script defer src="direct.js?v=town11"></script>
-  <script defer src="storybook.js?v=town11"></script>
-  <script defer src="score.js?v=town11"></script>
-  <script defer src="practice.js?v=town11"></script>
-  <script defer src="chat.js?v=town11"></script>
+  <link rel="stylesheet" href="style.css?v=town13">
+  <script defer src="metrics.js?v=town13"></script>
+  <script defer src="clock.js?v=town13"></script>
+  <script defer src="birthday.js?v=town13"></script>
+  <script defer src="bakesale.js?v=town13"></script>
+  <script defer src="poster.js?v=town13"></script>
+  <script defer src="chat-history.js?v=town13"></script>
+  <script defer src="game-help.js?v=town13"></script>
+  <script defer src="learning.js?v=town13"></script>
+  <script defer src="fractions.js?v=town13"></script>
+  <script defer src="pizza-view.js?v=town13"></script>
+  <script defer src="overture.js?v=town13"></script>
+  <script defer src="direct.js?v=town13"></script>
+  <script defer src="storybook.js?v=town13"></script>
+  <script defer src="score.js?v=town13"></script>
+  <script defer src="practice.js?v=town13"></script>
+  <script defer src="chat.js?v=town13"></script>
 </head>
 <body>
   <noscript><style>.game{display:none!important}body{background:white;padding:20px}</style>This practice chat needs JavaScript to play.</noscript>
@@ -104,6 +106,7 @@
         <button data-action="pick" data-story="pizza"><img src="art/helping.jpg" alt=""><span>Ask for an explanation<small>Help with homework using pizza</small></span></button>
 
         <button data-action="pick" data-story="picnic"><img src="art/treats.jpg" alt=""><span>Ask for just a hint<small>Help Mia pack a picnic</small></span></button>
+        <button class="link" data-action="history-choice">Chat history on this device</button>
       </div>
       <div id="guide" hidden>
         <img class="panorama" src="art/roses.jpg" alt="">
@@ -150,7 +153,7 @@
       </div>
       <footer><button type="button" data-action="help" class="link">Help &amp; hints</button><button type="button" data-action="note" class="link">Rose’s note</button></footer>
     </form>
-    <section id="pizza-game" hidden aria-label="Pizza fractions">
+    <section id="pizza-game" hidden aria-labelledby="pizza-title">
       <div id="pizza-scroll">
         <h1 id="pizza-title" tabindex="-1">Pizza fractions</h1>
         <blockquote class="note"><strong id="pizza-who"></strong><p id="pizza-note"></p></blockquote>
@@ -163,6 +166,7 @@
           </div>
           <p id="picnic-feedback" class="takeaway" hidden></p>
         </div>
+        <div id="pizza-coach"></div>
         <div id="family-ending"></div>
         <div id="pizza-table" tabindex="-1">
           <p id="pizza-directions"></p>
@@ -175,6 +179,7 @@
           <button id="pizza-hint" class="link" hidden>Give me a hint</button>
           <button id="picnic-start" class="plain" hidden>Help Mia pack a picnic</button>
           <button id="pizza-replay" hidden>Play again</button>
+          <button class="link" data-action="confusion">Which part was confusing?</button>
           <button id="pizza-progress" class="plain" data-action="stats" hidden>Learning dashboard</button>
         </div>
         <p id="pizza-storage" class="small" hidden>Progress lasts for this visit. Device storage is unavailable.</p>

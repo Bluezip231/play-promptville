@@ -46,6 +46,7 @@
   }
   const sizes={one:1,two:2,three:3,four:4,five:5,six:6,seven:7,eight:8,nine:9,ten:10,eleven:11,twelve:12};
   function teach(r, raw) {
+    r.drawIssue = 'slices';
     const s = normalize(raw).replace(/\b(one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)\b/g, word=>sizes[word]);
     const sliceShare = s.match(/\b(\d+) (?:out )?of (?:the )?(\d+) (?:slices|pieces|parts)\b/);
     const fractions = [...s.matchAll(/\b(\d+)\/(\d+)\b/g)].map(m=>[+m[1],+m[2]]);
@@ -69,6 +70,7 @@
       return 'Try one or two shares of a pizza, like 1/4 and 1/2. I can draw up to twelve slices for each fraction.';
     if (cut && !(requested>=2 && requested<=24))
       return 'I can cut each pizza into 2 through 24 equal pieces. How many would you like?';
+    r.drawIssue = '';
     if (/\b(answer|solve|which is (?:bigger|more|larger|greater))\b/.test(s) || /\b(?:3\/4|2\/3)\b/.test(s)) {
       r.pair=[[1,2],[1,3]]; r.pieces=1; r.cut=0;
       return 'Let’s leave your grandkid’s question open. Here’s a different pair. Compare the shaded parts of two pizzas of the same size.';
@@ -93,6 +95,7 @@
         return 'These pizzas are the same size. One slice from the pizza cut in half covers more than one slice from the pizza cut in thirds. Try asking for smaller slices.';
       return 'Compare the colored share with the whole plate. The more equal slices you cut, the smaller each slice gets.';
     }
+    r.drawIssue = 'draw';
     return 'I can draw pizza fractions with you. Try asking “Show me half a pizza” or “Cut it into eight slices.”';
   }
   function explainCut(r) {
@@ -108,6 +111,7 @@
     'Try asking Haven to put a pretend cup by each plate and leave the counting to Mia.'
   ];
   function startPicnic(data) {
+    delete data.round.stuck;
     Object.assign(data.round, {phase:'picnic', draft:'', reply:'', feedback:'', lastPrompt:'',
       hint:null, helped:false, picnicComplete:false, drawing:false});
   }
@@ -229,7 +233,7 @@
         data.picnicCounts[r.helped?0:1]++;
         r.picnicComplete=true;
       }
-      return;
+      return result.success ? null : result === retryPicnic ? 'total' : 'clue';
     }
     if (r.phase==='lesson') {
       r.reply=teach(r,raw);globalThis.PVShare?.send(5,'turn',r.pieces?1:0);
@@ -239,16 +243,17 @@
         const [n,d]=choice.split('/').map(Number);
         return shown.includes(n/d);
       })) r.index=(r.index+1)%questions.length;
-      return;
+      return r.drawIssue || null;
     }
     if (r.phase!=='practice') return;
     const pick=chosen(raw,q.choices), right=pick===q.answer;
     if (!pick && !q.choices.some(c=>normalize(raw).includes(c)) && /\b(hint|help|stuck|show|explain|unsure|don.t know)\b/i.test(raw)) {askHint(data);return;}
-    if (!pick) { globalThis.PVShare?.send(6,'turn',0);r.reply='Which fraction do you choose? Type one fraction, such as the one printed on either card.'; return; }
+    if (!pick) { globalThis.PVShare?.send(6,'turn',0);r.reply='Which fraction do you choose? Type one fraction, such as the one printed on either card.'; return 'pick'; }
     scoreHint(data.outcomes,r,right);
-    if (!right) {r.reply='Give it another try. You can change your answer or ask for a hint.';return;}
+    if (!right) {r.reply='Give it another try. You can change your answer or ask for a hint.';return 'compare';}
     r.phase='done'; data.counts[r.helped?0:1]++;
     r.reply='You got it! '+q.answer+' is the larger share.';
+    return null;
   }
   window.PVPizza={initial,newRound,questions,original,hints,picnicHints,picnicResponse,startPicnic,askHint,submit};
 })();

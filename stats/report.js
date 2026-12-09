@@ -9,20 +9,31 @@ function render({rows,visits}){
  const turns=f=>sum(r=>r.kind==='turn'&&f(r));
  const all=visits.find(v=>v.lesson===-1)?.starts||0;
  $('status').textContent=all?'Connected · Updated '+new Date().toLocaleString():'Connected. Waiting for the first shared lesson.';
+ if(!all&&!rows.length){$('report').innerHTML='<section><h2>What to try first</h2><p>Ask someone to make Biscuit’s invitation on their phone. Let them try on their own. Where do they pause? Can they fix the time without starting over?</p><p>Sharing is optional. Once someone shares a try, lesson results will appear here.</p></section>';return}
  const stalls=stages.map((name,i)=>[name,turns(r=>r.stage===i&&!r.score),turns(r=>r.stage===i)]).sort((a,b)=>b[1]-a[1]);
  const ratio=(n,d)=>d?n+' of '+d:'No tries yet';
  const line=(a,b)=>'<div class="line row"><b>'+a+'</b><span>'+b+'</span></div>';
  const box=(title,body)=>'<section><h2>'+title+'</h2>'+body+'</section>';
- const hint=arm=>{const f=r=>r.arm>=0&&(arm==null||arm===r.arm);return ratio(turns(r=>f(r)&&r.score),turns(f))};
+ const bar=(name,n,d)=>line(name,ratio(n,d))+(d?'<meter aria-label="'+name+'" min="0" max="'+d+'" value="'+n+'"></meter>':'');
+ const hints=stages.map((name,i)=>{
+   const pair=[0,1].map(arm=>{
+     const match=r=>r.stage===i&&r.arm===arm;
+     return [turns(r=>match(r)&&r.score>0),turns(match)];
+   });
+   if(!pair.some(([,n])=>n))return '';
+   return '<h3>'+name+'</h3>'+pair.map(([n,d],j)=>bar('Hint '+(j?'B':'A'),n,d)).join('')+
+     '<small>'+(pair.every(([,n])=>n>=10)?'Enough tries to guide a starting hint. Players may have needed different amounts of help.':'Too few tries to choose a shared starting hint. Each needs 10.')+'</small>';
+ }).join('');
+ const checks=names.map((name,i)=>bar(name,sum(r=>r.lesson===i&&r.kind==='check'&&r.score===1),sum(r=>r.lesson===i&&r.kind==='check'))).join('');
  const weeks=[...new Set(rows.map(r=>r.week))].sort().reverse();
- $('report').innerHTML='<div class="grid">'+[['Visits',all],['Lesson tries',turns(()=>true)],['Goals reached',visits.reduce((n,r)=>n+(r.lesson<0?0:r.wins),0)]].map(([a,b])=>'<div class="tile">'+a+'<strong>'+b+'</strong></div>').join('')+'</div>'+
+ $('report').innerHTML='<div class="grid">'+[['Visits',all],['Lesson tries',turns(()=>true)],['Lesson goals reached',visits.reduce((n,r)=>n+(r.lesson<0?0:r.wins),0)]].map(([a,b])=>'<div class="tile">'+a+'<strong>'+b+'</strong></div>').join('')+'</div>'+
  box('Who reached the goal?',names.map((name,i)=>{const v=visits.find(x=>x.lesson===i);return line(name,v?ratio(v.wins,v.starts)+' visits':'No shared tries')+(v?'<meter aria-label="'+name+'" max="'+v.starts+'" value="'+v.wins+'"></meter>':'')}).join(''))+
  box('Where to look next',stalls[0][1]?'<p>Most stalled tries were at <b>'+stalls[0][0].toLowerCase()+'</b>. Watch someone try that step.</p>'+stalls.filter(x=>x[2]).map(([a,b,c])=>line(a,ratio(b,c)+' stalled')).join(''):'No stalled tries reported yet.')+
- box('Did the next scored try improve?',line('Hint A',hint(0))+line('Hint B',hint(1))+'<small>Each step has two hints. Once both have ten scored tries at a step, the game can start new volunteers with the more successful one. It then adapts locally.</small>')+
- box('Could they spot a mistake in a new example?',line('Correct first choice',ratio(sum(r=>r.kind==='check'&&r.score),sum(r=>r.kind==='check'))))+
+ box('What happened after a hint?', '<p>How often the next scored try moved forward. Compare hints within the same step. These counts alone can’t tell us which hint taught more.</p>'+(hints||'No shared tries after a hint yet.'))+
+ box('Could they spot a mistake in a new example?', '<p>Correct first choices out of attempts, once per lesson per tab. This checks recognition. Someone may still need help writing their own request.</p>'+checks)+
  box('How did it feel?','<p>Rating taps for the invitation and poster. Changing a rating adds another tap.</p>'+['Confusing','Okay','Fun'].map((x,i)=>line(x,sum(r=>r.kind==='rating'&&r.score===i))).join(''))+
- box('Screen size',line('Narrower than 700 pixels',turns(r=>r.device==='small')+' tries')+line('Wider screens',turns(r=>r.device==='large')+' tries'))+
- box('Weeks starting Monday','<small>UTC · First and last weeks may be partial.</small>'+weeks.map(w=>line(w,turns(r=>r.week===w)+' tries · '+turns(r=>r.week===w&&r.score===2)+' goal matches including repeats')).join(''));
+ box('Screen size',line('Narrower than 700 pixels',turns(r=>r.device==='small')+' tries')+line('700 pixels and up',turns(r=>r.device==='large')+' tries'))+
+ box('Weeks starting Monday','<small>UTC · First and last weeks may be partial. Includes repeat tries.</small>'+weeks.map(w=>bar(w+' · tries that moved forward',turns(r=>r.week===w&&r.score>0),turns(r=>r.week===w))).join(''));
 }
 function unavailable(){
  document.querySelector('h1').textContent='Your progress and game tests';
@@ -32,10 +43,11 @@ function unavailable(){
 if(custom||location.hostname==='127.0.0.1')fetch('/api/results',{credentials:'omit'}).then(r=>r.json()).then(render).catch(unavailable);else unavailable();
 if(window.checkedRuns){
  const {day,runs}=window.checkedRuns;
- $('tested').textContent=day+' · Birthday invitation · '+runs.length+' scripted browser paths reached the diner door.';
- for(const [label,width,count] of runs){
+ const passed=runs.filter(([, , ,outcome='passed'])=>outcome==='passed').length;
+ $('tested').textContent=day+' · Birthday invitation · '+runs.length+' scripted paths checked. '+passed+' reached the diner door.';
+ for(const [label,width,count,outcome='passed'] of runs){
   const p=document.createElement('p');p.className='line';
-  p.textContent=label+' · '+width+' px · '+count+(count===1?' request':' requests');$('checks').append(p);
+  p.textContent=label+' · '+width+' px · '+count+(count===1?' request':' requests')+' · '+outcome;$('checks').append(p);
  }
 }
 if(!custom){

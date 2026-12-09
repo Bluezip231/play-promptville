@@ -1,5 +1,6 @@
 (() => {
   'use strict';
+  const H = window.PVHistory, G = window.PVGameHelp;
   const birthday = window.PromptvilleStory, bake = window.PromptvilleBake;
   const storyFor = chat => chat.story === 'bake' ? bake : birthday;
   let story = birthday;
@@ -31,7 +32,7 @@
   const current = () => db.chats.find(c => c.id === db.active);
   let hint = false, timer, utterance, opener;
   function save() {
-    try { localStorage.setItem(key, JSON.stringify(db)); storage = true; }
+    try { localStorage.setItem(key, JSON.stringify(H.chatData(db))); storage = true; }
     catch {
       if (storage) announce('Progress will last for this visit only. Browser storage is unavailable.');
       storage = false;
@@ -184,7 +185,11 @@
     // Keep story clues separate from Haven's reply. The player decides what to share.
     let reminder='';
     if(latest && story!==bake && r.kind==='clarify'){
-      if(r.state.ask==='person')reminder='<aside class="aside-line"><strong>From Rose’s note</strong>It’s <b>Biscuit’s</b> birthday. Type Biscuit below or tap to put the name in your reply.<br>'+button('fill-biscuit','Use Biscuit','plain')+'</aside>';
+      if(r.state.ask==='person'){
+        const opening=current().turns.length===1 && current().coach;
+        const wording=opening?.arm===1 ? 'Try “It’s for Biscuit.” You can also tap below to put the name in your reply.' : 'It’s <b>Biscuit’s</b> birthday. Type Biscuit below or tap to put the name in your reply.';
+        reminder='<aside class="aside-line"><strong>From Rose’s note</strong><span'+(opening?' class="coach"':'')+'>'+wording+'</span><br>'+button('fill-biscuit','Use Biscuit','plain')+'</aside>';
+      }
       else if(['details','day','time','place','period'].includes(r.state.ask))reminder='<aside class="aside-line"><strong>From Rose’s note</strong>Saturday at <b>3 PM</b> at <b>Rose’s Diner</b>.</aside>';
     }
     const [tip,rating]=latest && current().startedWeek ? feedback(current()) : ['',''];
@@ -226,7 +231,7 @@
     }
   }
   const visibleTip=new IntersectionObserver(entries=>{
-    if(entries.some(e=>e.isIntersecting && e.target.isConnected) && current().coach){
+    if(entries.some(e=>e.intersectionRatio>=0.5 && e.target.isConnected) && current().coach){
       current().coach.seen=true; save();
     }
   },{threshold:0.5});
@@ -255,7 +260,7 @@
     $('#turns').innerHTML = c.turns.map((turn,i) => turnMarkup(turn,i,i === c.turns.length - 1,canUndo)).join('');
     feed.querySelectorAll('.theatre').forEach(el=>Storybook.line(el));
     visibleTip.disconnect();
-    const coach=feed.querySelector('.coach');
+    const coach=feed.querySelector('.part-help > p, .coach');
     if(coach) visibleTip.observe(coach);
     const canvas = feed.querySelector('.poster canvas');
     if (canvas) window.PromptvillePoster.draw(canvas,c.turns.at(-1).result.state.poster)
@@ -277,6 +282,7 @@
         target = last;
         if (last.offsetHeight > feed.clientHeight && getComputedStyle(last).display !== 'grid') target = speaker;
       }
+      target = last.querySelector('.part-help') || target;
       feed.scrollTop += target.getBoundingClientRect().top - feed.getBoundingClientRect().top - 8;
     } else if (position === 'end') feed.scrollTop = feed.scrollHeight;
     else feed.scrollTop = old;
@@ -332,6 +338,23 @@
     const comparison = card ? '<p><strong>Your invitation</strong><br>' + html(summary(card)) + '</p>' : '';
     show(story.noteTitle, note() + comparison + '<p class="small">' + (current().turns.some(turn => turn.attached) ? 'You’ve shared this note in this chat.' : 'Haven can read this note once you send it in the chat.') + '</p>' + button('add-note', 'Attach Rose’s note') + button('close', 'Back to chat', 'link'));
   }
+  function showHistoryChoice() {
+    const keep = H.keep();
+    show('Chat history on this device', '<p>Choose what happens to future messages and drafts. Earlier chats, finished creations and game progress stay saved.</p><p>Current choice: <strong>' +
+      (keep ? 'Keep future chats' : 'This visit only') + '</strong></p>' +
+      button('keep-chat','Keep future chats','plain','aria-pressed="' + keep + '"') +
+      button('visit-chat','This visit only','plain','aria-pressed="' + !keep + '"') + button('close','Back to game','link'));
+  }
+  function reportContext() {
+    if (!pizza.hidden) return window.PVPizzaView.reportContext();
+    const last = current().turns.at(-1)?.result;
+    return story === bake ? {game:'bake', step:G.bakePart(last)} : {game:'birthday', step:G.birthdayPart(last)};
+  }
+  function showConfusion() {
+    const {game} = reportContext();
+    show('Which part was confusing?', '<p>Tap the part you’d like help with.</p><div class="confusion-options">' +
+      Object.entries(G.parts[game]).map(([key, entry]) => button('confused-part', entry[0], 'plain', 'data-choice="' + key + '"')).join('') + '</div>');
+  }
   function showHistory() {
     const list = db.chats.map((c, index) => {
       const prompt = c.turns.at(-1)?.q || c.draft || 'No messages yet';
@@ -339,7 +362,7 @@
       return '<button class="plain history-item" data-action="resume" data-index="' + index + '"><strong>' + caption +
         '</strong><span>' + html(prompt.slice(0, 90)) + '</span></button>';
     }).join('');
-    show('Chat history', list);
+    show('Chat history', button('history-choice','Chat history on this device','plain') + list);
   }
   function dinerChat() {
     const c = current();
@@ -419,8 +442,7 @@
   }
   const ratings=['Confusing','Okay','Fun'];
   function feedback(c){
-    const tip=c.coach ? '<aside class="takeaway coach"><strong>Try this</strong><p>'+html(L.tips[c.coach.s][c.coach.arm])+'</p>'+
-      (c.streak===0 ? button('coach-example','Help me write it','plain') : '')+'</aside>' : '';
+    const tip=G.markup(c.story === 'bake' ? 'bake' : 'birthday', c.stuck, c.coach?.arm);
     return [tip,'<details class="rating" '+(c.reached?'open':'')+'><summary>How was this game?</summary><p>Optional. Your rating stays here unless you share results.</p><div class="row">'+
       ratings.map((x,i)=>button('rate',x,'plain','aria-pressed="'+(c.rating===i)+'" data-score="'+i+'"')).join('')+'</div><p role="status">'+(c.rating!=null?'Rating saved. You can change it anytime.':'')+'</p>'+button('stats','View progress','link')+'</details>'];
   }
@@ -449,9 +471,9 @@
       bar('Progress on the attempt after a hint',advances,attempts)+
       '<p class="small">Invitation and poster only. These counts include repeat tries. To check learning, ask the player to try a different task without hints.</p>';
     show('Learning dashboard','<section class="report"><p>'+ (snapshot?'Shared snapshot. These totals are separate from your own results.':pool.length?'This browser and '+pool.length+' imported reports.':'This browser only. Other phones can share a report with you.')+'</p>'+
-      insight+(['Pizza fractions','Picnic prompt challenges'].map((title,index)=>
+      insight+'<p class="small">For the two games below, we count a requested hint that appeared on screen or an example opened during the challenge. A character can still offer a tip automatically. Older saves may count help differently.</p>'+(['Pizza fractions','Picnic prompt challenges'].map((title,index)=>
         '<section class="pizza-counts"><h3>'+title+'</h3>'+
-        homework(reports).slice(index*2,index*2+2).map((n,i)=>'<p>'+['Completed with help','Completed without help'][i]+' <strong>'+html(n)+'</strong></p>').join('')+'</section>').join(''))+
+        homework(reports).slice(index*2,index*2+2).map((n,i)=>'<p>'+['Finished with recorded help','Finished with no recorded help'][i]+' <strong>'+html(n)+'</strong></p>').join('')+'</section>').join(''))+
       '<div class="score">'+(a[0]?percent(a[1],a[0]):'Ready to play')+'</div><p>'+a[1]+' of '+a[0]+' practice chats reached the goal. Replays count separately.</p>'+
       '<p class="small">Match Rose’s invitation or make a large-print poster for Saturday at 10 AM. Older reports may count a color edit as success.</p>'+
       '<h3>Success by starting week</h3>'+(dates.map(d=>{const x=L.sum(reports.map(r=>r.weeks[d]).filter(Boolean));return x[0]?bar(d,x[1],x[0]):'';}).join('')||'Play a story to start your chart.')+
@@ -459,9 +481,9 @@
       '<h3>Common mix-ups</h3><p>Each draft counts, so a repeated mistake can appear more than once.</p>'+
       ['Different birthday name','Different party day','Different party time','Different party place','Request not understood','Poster already looked that way'].map((k,i)=>bar(k,a[30+i],Math.max(...a.slice(30)),false)).join('')+
       '<h3>Which hints helped?</h3><p>How often did the next attempt move forward? A small sample can be misleading.</p>'+
-      L.stages.map((k,i)=>{const [n,w,m,v]=a.slice(6+i*5);return '<details><summary>'+k+' · '+(n+m)+(n+m===1?' attempt':' attempts')+'</summary>'+bar('Question',w,n)+bar('Example',v,m)+'<p>Next hint here would be “'+html(L.tips[i][L.choose(a,i)])+'”</p></details>';}).join('')+
+      L.stages.map((k,i)=>{const [n,w,m,v]=a.slice(6+i*5);return '<details><summary>'+k+' · '+(n+m)+(n+m===1?' attempt':' attempts')+'</summary>'+bar('Hint A',w,n)+bar('Hint B',v,m)+'<p>Next type to try here: '+(L.choose(a,i)?'a sentence starter':'a clue')+'</p></details>';}).join('')+
       '<h3>Player ratings</h3>'+ratings.map((k,i)=>bar(k,a[2+i],a[2]+a[3]+a[4],false)).join('')+
-      '<details><summary>How the game learns</summary><p>At each step the game tries a question and an example. It favors whichever more often leads to progress, but still tests the less familiar one. This is a two-choice bandit using UCB1.</p><p>Progress means starting the invitation conversation, adding correct details, matching the invitation, or making a poster or moving closer to large print and the correct schedule. After two steps forward, hints fade. If you get stuck they return. You can always ask for help.</p><p>Ratings tell us how it felt. Only next-attempt results teach the hint picker. These charts cannot prove someone learned the skill. Try a fresh task without help to check.</p></details>'+
+      '<details><summary>How the game learns</summary><p>For the first name reminder or after two misses on the same part, the character offers a clue (A) or a sentence starter (B). Older saves can include earlier versions of these hints. It favors whichever more often leads to progress, but still tests the less familiar one. This is a two-choice bandit using UCB1.</p><p>Progress means starting the invitation conversation, adding correct details, matching the invitation, or making a poster or moving closer to large print and the correct schedule. When you move forward, the extra help fades. If you get stuck they return. You can always ask for help.</p><p>Ratings tell us how it felt. Only next-attempt results teach the hint picker. These charts cannot prove someone learned the skill. Try a fresh task without help to check.</p></details>'+
       (snapshot?button('stats','See my own dashboard'):button('share-stats','Share my results')+' '+button('snapshot','Share dashboard snapshot','plain')+' '+(pool.length?button('forget-pool','Manage imported reports','plain'):''))+'</section>');
   }
   function shareStats(){
@@ -659,7 +681,7 @@
       (card ? '<p>'+html(birthday.townDone)+'</p>'+button('door','See it on the door','plain') : '') +
       (poster ? '<p>'+html(parkStatus)+'</p>'+button('flyer','See your poster','plain') : '') +
       '<div class="town-tools">'+button('new','New chat','plain')+button('history','History','plain')+
-      button('practice','Practice again','plain')+button('replay-opening','Watch the story movies','link')+button('stats','Learning dashboard','link')+button('share-stats','Share my results','link')+'</div>'+
+      button('history-choice','Chat history on this device','plain')+button('confusion','Which part was confusing?','plain')+button('practice','Practice again','plain')+button('replay-opening','Watch the story movies','link')+button('stats','Learning dashboard','link')+button('share-stats','Share my results','link')+'</div>'+
       (window.PVShare?.ui()||'')+(window.PromptvilleOffline?'':'<a class="offline-link" href="Pizza-fractions.html" download>Save pizza game offline</a>'));
     if (card) drawCard(panel.querySelector('.map-card'),card);
     if (poster) window.PromptvillePoster.draw(panel.querySelector('.map-print'),poster).catch(() => announce('Couldn’t open the poster.'));
@@ -668,9 +690,9 @@
     const hintAction = story === bake ? button('bake-hint','Get a hint','plain') : button('hint-from-help','Show an editable example','plain');
     const download = window.PromptvilleOffline ? '<p class="small">You’re playing the offline copy.</p>' : '<a class="button" href="Promptville.html" download>Save offline copy</a>';
     show('Help & hints', '<p>' + html(story.helpText) + '</p>' +
-      button('stats','Learning dashboard','plain')+' '+hintAction + '<div class="row">' + button('new',story.replayLabel,'plain') +
+      button('confusion','Which part was confusing?','plain')+button('history-choice','Chat history on this device','plain')+button('stats','Learning dashboard','plain')+' '+hintAction + '<div class="row">' + button('new',story.replayLabel,'plain') +
       button('reset','Reset progress','plain') + '</div>' + download + '<p class="small">' +
-      (storage ? 'Your chats stay in this browser.' : 'Progress lasts for this visit only.') + ' Listen uses an installed voice.</p>');
+      (storage ? (H.keep() ? 'Chat history is saved on this device.' : 'New chat history lasts for this visit.') : 'Progress lasts for this visit only.') + ' Listen uses an installed voice.</p>');
   }
   function showChallenge() {
     const parent = current();
@@ -708,11 +730,12 @@
     box.blur(); setTyping(false); paint(where);
     if (where === 'top') feed.focus({ preventScroll:true });
   }
+  function setDraft(chat, text) { H.edit(chat, ['draft'], () => { chat.draft = text; }); }
   function startCopy(index) {
     const original = current(), turn = original.turns[index];
     const copy = { ...newChat(), story:original.story, source:original.source };
     copy.turns = original.turns.slice(0,index);
-    copy.draft = turn.q; copy.attached = turn.attached;
+    setDraft(copy, turn.q); copy.attached = turn.attached;
     db.chats.unshift(copy); switchTo(copy, 'end');
     box.focus(); announce('Edit your copy. The original is in History.');
   }
@@ -727,9 +750,24 @@
     const result = story.answer(q, c.turns.at(-1)?.result.state, c.attached);
     const wasReadable=readablePoster(c.turns.at(-1)?.result);
     const data=learning();
+    const previous = c.turns.at(-1)?.result;
+    const partFor = story === bake ? G.bakePart : G.birthdayPart;
+    const part = partFor(result);
+    const previousFacts = previous?.state.facts || {};
+    const addedDetail = story === birthday && Object.entries(result.state.facts || {}).some(
+      ([key, value]) => value !== previousFacts[key] && (!previousFacts[key] || key !== part));
+    const oldPoster = previous?.state.poster, poster = result.state.poster;
+    const usefulEdit = story === bake && result.kind === 'poster' && !result.state.ask &&
+      (!oldPoster || c.reached || poster[part] === oldPoster[part] ||
+       (part === 'size' && poster.size > oldPoster.size));
+    const moved = part !== partFor(previous) || addedDetail || usefulEdit;
+    const finished = story === bake ? readablePoster(result) : result.ready || (c.reached && result.kind === 'invitation');
+    G.attempt(c, finished || moved ? null : part);
     L.record(data.local,data.pool,c,result); data.local.rev++;
+    const openingClue = !previous && result.kind === 'clarify' && result.state.ask === 'person';
+    if (!openingClue && (!c.stuck || c.stuck.count < 2)) c.coach = null;
     if (story === bake && result.state.poster) db.parkPoster = result.state.poster;
-    c.turns.push({ q, attached: c.attached, result }); c.draft = ''; c.attached = false;
+    H.addTurn(c, { q, attached: c.attached, result }); setDraft(c, ''); c.attached = false;
     hint = false; save(); box.blur(); setTyping(false); paint('reply');
     const last=$('#turns').lastElementChild;
     const won=story===bake && !wasReadable && readablePoster(result);
@@ -773,7 +811,7 @@
     $('.game').style.setProperty('--visible-top', (v?.offsetTop || 0) + 'px');
   }
   dock.addEventListener('submit', submit);
-  box.addEventListener('input', () => { current().draft = box.value; fit(); save(); });
+  box.addEventListener('input', () => { setDraft(current(), box.value); fit(); save(); });
   box.addEventListener('focus', () => { setTyping(true); fitViewport(); });
   box.addEventListener('blur', () => setTyping(false));
   box.addEventListener('keydown', e => {
@@ -790,7 +828,7 @@
     const result = stack.length > 1 ? { kind:'undo', text:'Back to the previous poster.', state:{ poster:stack.at(-2) } }
       : {kind:'same', text:'There’s no earlier poster to return to yet.', state:c.turns.at(-1)?.result.state || {}};
     if (result.state.poster) db.parkPoster = result.state.poster;
-    c.coach=null; c.streak=0; c.turns.push({ q, result }); if (!keepDraft) c.draft = ''; hint = false; save(); box.blur(); setTyping(false); paint('reply');
+    c.coach=null; c.streak=0; delete c.stuck; H.addTurn(c, { q, result }); if (!keepDraft) setDraft(c, ''); hint = false; save(); box.blur(); setTyping(false); paint('reply');
   }
   // Start a new story with its scene even when reached from the map or another ending.
   document.addEventListener('click',e=>{
@@ -930,6 +968,30 @@
       case 'what-if': return preview(c.turns[Number(b.dataset.turn)].result.card, true);
       case 'close': return closePanel();
       case 'help': return showHelp();
+      case 'history-choice': return showHistoryChoice();
+      case 'keep-chat':
+      case 'visit-chat': {
+        const stored = H.choose(a === 'keep-chat');
+        showHistoryChoice();
+        return announce(stored ? 'Choice saved.' : 'This choice lasts for this visit.');
+      }
+      case 'confusion': return showConfusion();
+      case 'confused-part': {
+        const {game, step} = reportContext();
+        const choice = b.dataset.choice;
+        if (!Object.hasOwn(G.parts[game], step) || !Object.hasOwn(G.parts[game], choice)) return;
+        try {
+          localStorage.setItem('promptville.confusion.' + [game, step, choice].join('.'),
+            JSON.stringify({game, step, choice}));
+          const [label,clue,example]=G.parts[game][choice];
+          const topic={birthday:'Birthday invitation',bake:'Bake sale',pizza:'Pizza fractions',picnic:'Mia’s picnic'}[game];
+          const note='I got stuck in Promptville. '+topic+' — '+label+'.';
+          show('Thanks for pointing that out', '<p>'+html(clue)+'</p><details><summary>Show an example</summary><p>'+html(example)+'</p></details>'+
+            button('close','Back to my game')+'<p>Your choice was saved on this device. Nothing was sent.</p>'+
+            '<details><summary>Tell the person who sent me the game</summary><p>Copy this note and paste it into a message if you like.</p><textarea readonly id="reuse-text" aria-label="Feedback to copy">'+html(note)+'</textarea>'+button('copy-full','Copy feedback','plain')+'</details>');
+        } catch { announce('This device couldn’t save the report.'); }
+        return;
+      }
       case 'history': return showHistory();
       case 'new': { const chat = { ...newChat(), story:c.story, source:c.source }; db.chats.unshift(chat); return switchTo(chat, 'top'); }
       case 'resume': return switchTo(db.chats[Number(b.dataset.index)], 'end');
@@ -941,7 +1003,7 @@
       case 'hint': hint = true; dock.classList.add('requested-example'); suggestion(); return $('.fill')?.focus();
       case 'fill': {
         dock.classList.remove('requested-example');
-        if (!box.value.trim()) { c.draft = b.querySelector('span').textContent; box.value = c.draft; save(); }
+        if (!box.value.trim()) { setDraft(c, b.querySelector('span').textContent); box.value = c.draft; save(); }
         else announce('Your draft is still in the box. You can edit it.');
         box.focus(); fit(); return;
       }
@@ -994,6 +1056,11 @@
   }
   window.addEventListener('click',rememberReading);
   window.addEventListener('hashchange',()=>{openReport();rememberReading();});openReport();
+  const requested=/^#story-(invite|poster|pizza|picnic)$/.exec(location.hash);
+  if(requested){
+    history.replaceState(null,'',location.pathname+location.search);
+    watch(requested[1]);
+  }
   if(restore?.stage==='cover'||restore?.stage==='choices')scene(restore.stage);
   if(restore?.stage==='guide'&&['invite','poster','pizza','picnic'].includes(restore.id)){
     watch(restore.id);

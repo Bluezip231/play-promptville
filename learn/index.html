@@ -88,7 +88,13 @@
     li { padding: .65rem 0 .65rem .15rem; }
     li + li { border-top: 1px solid #d5cbb5; }
     li::marker { color: #97502f; }
-    li strong { display: block; }
+    ul {list-style:none;padding:0}
+    li a {display:block;padding:.55rem .25rem;text-decoration:none;font-weight:400}
+    li strong {display:block;text-decoration:underline;text-underline-offset:.2em;margin-bottom:.25rem}
+    li strong::after {content:" →"}
+    li a:hover {background:#edf3e9}
+    details {padding:1rem 0;font-size:1.1rem}
+    summary {cursor:pointer;color:#114f49;font-weight:650;padding:.75rem 0}
   </style>
 </head>
 <body>
@@ -104,18 +110,26 @@
       </nav>
     </header>
     <section aria-labelledby="lessons">
-      <h2 id="lessons">What you’ll learn</h2>
+      <h2 id="lessons">Pick a story</h2>
       <ul>
-        <li><strong>Give AI the right details</strong>Make Biscuit’s birthday invitation.</li>
-        <li><strong>Ask AI for changes</strong>Revise Rose’s bake sale poster.</li>
-        <li><strong>Ask for an explanation</strong>Compare fractions with pizza slices.</li>
-        <li><strong>Ask for just a hint</strong>Help Mia pack a picnic.</li>
+        <li><a href="../#story-invite"><strong>Give AI the right details</strong>Make Biscuit’s birthday invitation. Check the party time before you hang it up.</a></li>
+        <li><a href="../#story-poster"><strong>Ask AI for changes</strong>Make Rose’s bake sale poster easy to read from across the park.</a></li>
+        <li><a href="../#story-pizza"><strong>Ask for an explanation</strong>Compare fractions with pizza slices. Ask for a picture when the numbers get tricky.</a></li>
+        <li><a href="../#story-picnic"><strong>Ask for just a hint</strong>Help Mia pack a picnic. Give her a clue so she can do the counting.</a></li>
       </ul>
     </section>
+    <details><summary>Never used AI before?</summary>
+      <p>Start with Biscuit. Type what you want in your own words. If something looks wrong, ask for one change. You can try again as often as you like.</p>
+      <p>Practice Haven has prepared replies for these stories. Use the pretend details in the game. You don’t need an account.</p>
+    </details>
+    <details><summary>Try it outside the game</summary>
+      <p>Open an AI chat you already use. Try “Help me plan a family lunch. Ask me what you need to know first.” Then ask it to turn the plan into a shopping list. Check the quantities yourself.</p>
+    </details>
   </main>
   <script>
     if (location.hostname === 'learn.ishawver.com') {
       document.getElementById('play').href = 'https://promptville.ishawver.com/';
+      for(const a of document.querySelectorAll('li a')) a.href='https://promptville.ishawver.com/'+a.hash;
       document.getElementById('results').href = 'https://stats.ishawver.com/';
     }
   </script>

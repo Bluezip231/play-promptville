@@ -50,10 +50,27 @@
       text = text.slice(0, age.index) + '|' + text.slice(age.index + age[0].length);
     }
     const old = previous.facts || {};
+    // Expand the abbreviation only where it introduces or answers a date.
+    text = text.replace(/\bsat\b\.?/gi, (word, index, whole) => {
+      const before = whole.slice(0, index).trimEnd(), after = whole.slice(index + word.length).trimStart();
+      const dateCue = /\b(?:on|this|next|from|to|for|day is|party is|\d{1,2}(?::\d\d)?(?:\s*[ap]m)?)$/i.test(before);
+      const datePosition = !before || /(?:[,;]|\b(?:biscuit|birthday|party))$/i.test(before) ||
+        (previous.ask === 'day' && /^(?:it is|it[’']?s)$/i.test(before));
+      const scheduleFollows = /^(?:$|[,.!?;]|\d|(?:at\s+)?(?:noon|midnight|\d|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)\b|(?:at\s+)?rose[’']?s diner\b)/i.test(after);
+      return dateCue || (datePosition && scheduleFollows) ? 'Saturday' : word;
+    });
     text = applyReschedule(text);
     const day = text.match(datePattern)?.[0];
     let rest = text.replace(datePattern, '|');
-    const time = readTime(rest, previous.clock || old.time?.split(' ')[0]);
+    const clockText = rest.replace(/\s*\|/g, ',').replace(/(\b\d{1,2})\s+(?=rose[’']?s diner\b)/ig, '$1, ');
+    let time = readTime(clockText, previous.clock || old.time?.split(' ')[0]);
+    // A player can answer the AM/PM question and give the venue in one reply.
+    if (previous.clock && !time.value && !time.clock && !time.invalid) {
+      const period = clockText.match(/^\s*(?:(?:in the|the|i meant|actually)\s+)*(morning|afternoon|evening|am|pm)\b(?=\s*(?:[,;]|(?:and\s+)?at\b|rose[’']?s diner\b))/i);
+      if (period && !/\b(?:morning|afternoon|evening|am|pm)\b/i.test(clockText.slice(period[0].length))) {
+        time = readTime(period[1], previous.clock);
+      }
+    }
     if (day) facts.day = day[0].toUpperCase() + day.slice(1);
     if (time.value) facts.time = time.value;
     else if (time.clock && previous.period) facts.time = time.clock + ' ' + previous.period;
