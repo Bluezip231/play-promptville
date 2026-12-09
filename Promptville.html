@@ -1523,6 +1523,8 @@ window.PVRecordedAI = [
       if (previous.ask === 'person') facts.person = simple;
       if (previous.ask === 'place' || (previous.ask === 'details' && /\b(?:house|hall|park|library|diner|cafe|garden|school|home)\b/i.test(simple))) facts.place = simple;
     }
+    // Keep a request to review the draft out of the printed address.
+    if (facts.place) facts.place = tidy(facts.place.replace(/\s+(?:so(?: that)? (?:i|we|they|you|rose) (?:can|could|may)|before (?:i|we|they|you) (?:hang|post|send|print|share))\b.*$/i, ''));
     const rename = /\bname\s+(?:to|is|should be)\b/i.test(rest) && !family;
     return { facts, time, rename, unnamedGuest: Boolean(family && !facts.person) };
   }
