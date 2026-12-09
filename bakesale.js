@@ -28,8 +28,17 @@
     return !remove.test(text) && !after.test(text);
   }
 
+  // Correct one adjacent swap only in lesson vocabulary. Leave the player's
+  // displayed message and unrelated words untouched.
+  const swaps = new Map();
+  for (const word of ['read','easy','easier','letters','lettering','bigger','larger','poster','print',...days.split('|')]) {
+    const key = word.toLowerCase();
+    for (let i=0; i<key.length-1; i++) {
+      swaps.set(key.slice(0,i)+key[i+1]+key[i]+key.slice(i+2),key);
+    }
+  }
   function answer(raw, previous = {}, attached = false) {
-    const text = raw.toLowerCase().replace(/\b([ap])\.\s*m\.?/g, '$1m').replace(/[’']/g, '').trim();
+    const text = raw.toLowerCase().replace(/[a-z]+/g, word=>swaps.get(word)||word).replace(/\b([ap])\.\s*m\.?/g, '$1m').replace(/[’']/g, '').trim();
     const reply = (kind, text) => ({ kind, text, state: previous });
     if (/\b(?:hint|help|example|stuck)\b/.test(text) && !/\bposter\b/.test(text)) return reply('hint', 'Think about what people should notice first. You can try your own words or open an example.');
     const old = previous.poster && {...defaults, ...previous.poster};

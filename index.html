@@ -1696,8 +1696,17 @@ window.PVRecordedAI = [
     return !remove.test(text) && !after.test(text);
   }
 
+  // Correct one adjacent swap only in lesson vocabulary. Leave the player's
+  // displayed message and unrelated words untouched.
+  const swaps = new Map();
+  for (const word of ['read','easy','easier','letters','lettering','bigger','larger','poster','print',...days.split('|')]) {
+    const key = word.toLowerCase();
+    for (let i=0; i<key.length-1; i++) {
+      swaps.set(key.slice(0,i)+key[i+1]+key[i]+key.slice(i+2),key);
+    }
+  }
   function answer(raw, previous = {}, attached = false) {
-    const text = raw.toLowerCase().replace(/\b([ap])\.\s*m\.?/g, '$1m').replace(/[’']/g, '').trim();
+    const text = raw.toLowerCase().replace(/[a-z]+/g, word=>swaps.get(word)||word).replace(/\b([ap])\.\s*m\.?/g, '$1m').replace(/[’']/g, '').trim();
     const reply = (kind, text) => ({ kind, text, state: previous });
     if (/\b(?:hint|help|example|stuck)\b/.test(text) && !/\bposter\b/.test(text)) return reply('hint', 'Think about what people should notice first. You can try your own words or open an example.');
     const old = previous.poster && {...defaults, ...previous.poster};
@@ -2129,12 +2138,22 @@ window.PVRecordedAI = [
     if (cut && !(requested>=2 && requested<=24))
       return 'I can cut each pizza into 2 through 24 equal pieces. How many would you like?';
     r.drawIssue = '';
-    if (/\b(answer|solve|which is (?:bigger|more|larger|greater))\b/.test(s) || /\b(?:3\/4|2\/3)\b/.test(s)) {
+    const compare=/\b(answer|solve|which is (?:bigger|more|larger|greater)|which (?:one|share) is (?:bigger|larger|more|greater))\b/.test(s);
+    if ((!fractions.length && compare) || /\b(?:3\/4|2\/3)\b/.test(s)) {
       r.pair=[[1,2],[1,3]]; r.pieces=1; r.cut=0;
-      return 'Let’s leave your grandkid’s question open. Here’s a different pair. Compare the shaded parts of two pizzas of the same size.';
+      return 'Let’s practice with 1/2 and 1/3 so your grandkid can solve the homework. Which pizza has more color?';
     }
     if (fractions.length) {
       r.pair=fractions; r.cut=0; r.pieces=1;
+      if (compare && fractions.length===2 && !requested) {
+        const [[a,b],[c,d]]=fractions;
+        const cuts=Array.from({length:24},(_,i)=>i+1).find(n=>n%b===0 && n%d===0);
+        if (!cuts) return 'These slices are different sizes. Compare how much of each whole pizza is colored.';
+        r.cut=cuts;
+        const left=a*cuts/b, right=c*cuts/d;
+        const result=left===right?'Both shares are equal.':(left>right?a+'/'+b:c+'/'+d)+' is larger.';
+        return 'First, cut both pizzas into '+cuts+' equal slices. Now count the colored slices. '+a+'/'+b+' covers '+left+' and '+c+'/'+d+' covers '+right+'. '+result;
+      }
       if (!requested) return 'The bottom number tells how many equal slices to cut. The top number tells how many to keep. The colored slices are your share.';
     }
     if (requested) {
@@ -2183,6 +2202,7 @@ window.PVRecordedAI = [
     feedback:'Giving the total would do the counting for Mia. Revise your prompt to leave that part to her.'
   };
   const picnicFormats = {
+    song:/\b(?:song|rhyme|chant|sing|rap)\b/,
     draw:/\b(?:draw(?:ing)?|sketch(?:ing)?|pictures?|illustrat\w*|diagram|visual|dots?|circles?)\b/,
     question:/\b(?:questions?|quiz)\b|\bask(?:ing)? (?:mia|her) (?:how|what|which|why|whether|if)\b/,
     pair:/\b(?:pair(?:ing)?|match(?:ing)?|one to one|beside each|by each|next to each|cup (?:for|by|beside) (?:each|every))\b/,
@@ -2192,6 +2212,7 @@ window.PVRecordedAI = [
   const answerTerms=/\b(?:answers?|solutions?|totals?|results?|(?:right|correct|final) (?:response|quantity)|how many|how much|(?:final|exact|correct) (?:number|count|quantity)|(?:number|amount|quantity) of cups|the number|cup count|the (?:count|sum|quantity)|(?:correct|final) numeral|what to pack|what she should pack|what (?:mia|she) (?:needs|should take))\b/;
   const indirectAnswer=/\b(?:giv(?:e|ing) (?:it|the game) away|spill the beans|spell(?:ing)? it out|(?:tell|give) (?:it to )?(?:her|mia)(?: (?:too|anyway))?$|tell(?:ing)? (?:mia|her|me) (?:at the end|later|afterward|anyway)|let (?:mia|her) know|(?:tell|give) (?:mia|her) (?:it|the figure))\b/;
   const solveForMia=/\b(?:do(?:ing)? (?:it|the (?:counting|math)) for (?:mia|her)|solv(?:e|ing) (?:it|this|the problem)(?: for (?:mia|her))?|answer(?:ing)? (?:it |the question )?for (?:mia|her)|work it out for (?:mia|her))\b/;
+  const songPrompt='A song could help! What should Mia do as she sings? Try “Help her count the plates without giving the answer.”';
   function picnicResponse(raw) {
     const words=raw.toLowerCase().replace(/[’'‘]/g,'').replace(/[-‐‑]/g,' ')
       .replace(/\b(?:i (?:really )?(?:dont|do not) (?:want|need)|there(?:s| is) no need (?:for|to))\b/g,'no')
@@ -2255,9 +2276,15 @@ window.PVRecordedAI = [
     const formatChoices=['draw','question','steps'].filter(mode=>wanted.has(mode));
     if (unclear || (exclusive && formatChoices.length>1) || !wanted.size || [...wanted].some(mode=>excluded.has(mode)) ||
         (/\bor\b/.test(request) && wanted.size>1)) return clarifyPicnic;
+    const song=wanted.has('song');
+    if (song && !protect && !wanted.has('guide') && !wanted.has('pair') &&
+        !/\b(?:count(?:s|ing|ed)?|match(?:es|ing|ed)?|pair(?:s|ing|ed)?|one (?:cup )?(?:per|for each|by each))\b/.test(request))
+      return {reply:songPrompt,feedback:''};
     const drawing=wanted.has('draw');
     let reply;
-    if (drawing) {
+    if (song) {
+      reply='Mia, tap each plate and sing along. “Tap each plate and count along. One cup each, that’s our song! Check both sides before you’re done. Has every plate got one?”';
+    } else if (drawing) {
       reply=/\b(?:point|touch|tap)\b/.test(request) ? 'Mia, point to each plate in the picture. Count one cup for each plate. Remember to check both sides!' : excluded.has('question')
         ? 'Mia, use the picture to imagine placing a cup beside each plate. Try one side, then the opposite side.'
         : 'Mia, here are your plates on the blanket. How could you use the picture to check that each plate gets a cup?';
@@ -2268,7 +2295,7 @@ window.PVRecordedAI = [
     } else {
       reply='Mia, start on one side of the blanket. Imagine placing a cup by each plate, then try the opposite side. You can count as you go.';
     }
-    const clue = drawing ? 'picture' : wanted.has('question') ? 'question' :
+    const clue = song ? 'song' : drawing ? 'picture' : wanted.has('question') ? 'question' :
       wanted.has('steps') || wanted.has('pair') ? 'pairs' : 'clue';
     return {reply, drawing, clue, feedback:'She still gets to find the total. Picnic challenge complete!', success:true};
   }
@@ -2292,7 +2319,9 @@ window.PVRecordedAI = [
   function submit(data, raw) {
     const r=data.round, q=questions[r.index];
     if (r.phase==='picnic') {
-      const result=picnicResponse(raw);
+      const continueSong=r.reply===songPrompt && /\b(count(?:s|ing|ed)?|match(?:es|ing|ed)?|pair(?:s|ing|ed)?)\b/i.test(raw) &&
+        !/\b(instead|forget|stop|no song|draw|picture|skip)\b/i.test(raw);
+      const result=picnicResponse(continueSong?'Counting song: '+raw:raw);
       scoreHint(data.picnicOutcomes,r,result.success);
       Object.assign(r,{reply:result.reply, feedback:result.feedback, drawing:!!result.drawing, lastPrompt:raw});
       if(result.success) data.picnicClue=result.clue;
@@ -2303,7 +2332,7 @@ window.PVRecordedAI = [
       return result.success ? null : result === retryPicnic ? 'total' : 'clue';
     }
     if (r.phase==='lesson') {
-      r.reply=teach(r,raw);globalThis.PVShare?.send(5,'turn',r.pieces?1:0);
+      r.reply=teach(r,raw);globalThis.PVShare?.send(5,'turn',r.pieces && !r.drawIssue ? 1 : 0);
       // If the player requests the planned challenge as an example, deal another pair.
       const shown=r.pair.map(([n,d])=>n/d);
       if (q.choices.every(choice=>{
@@ -2317,10 +2346,18 @@ window.PVRecordedAI = [
     if (!pick && !q.choices.some(c=>normalize(raw).includes(c)) && /\b(hint|help|stuck|show|explain|unsure|don.t know)\b/i.test(raw)) {askHint(data);return;}
     if (!pick) { globalThis.PVShare?.send(6,'turn',0);r.reply='Which fraction do you choose? Type one fraction, such as the one printed on either card.'; return 'pick'; }
     scoreHint(data.outcomes,r,right);
-    if (!right) {r.reply='Give it another try. You can change your answer or ask for a hint.';return 'compare';}
+    if (!right) {
+      r.reply='Give it another try. Both pizzas are cut into '+q.example+' equal slices. Count the colored slices on each pizza. Which has more?';
+      return 'compare';
+    }
     data.solvedShare=q.answer;
     r.phase='done'; data.counts[r.helped?0:1]++;
-    r.reply='You got it! '+q.answer+' is the larger share.';
+    const cuts=q.cuts || (q.example==='eight'?8:10);
+    const counts=q.choices.map(choice=>{
+      const [n,d]=choice.split('/').map(Number);
+      return n*cuts/d;
+    });
+    r.reply='You got it! '+q.answer+' is the larger share. With '+cuts+' equal slices per pizza, '+q.choices[0]+' covers '+counts[0]+' slices and '+q.choices[1]+' covers '+counts[1]+' slices.';
     return null;
   }
   window.PVPizza={initial,newRound,questions,original,hints,picnicHints,picnicResponse,startPicnic,askHint,submit};
@@ -2447,7 +2484,7 @@ window.PVRecordedAI = [
     $('#pizza-who').textContent=picnic?'Mia asks':lesson?'Your grandkid asks':'Your turn';
     $('#pizza-title').textContent=picnic?'Mia’s picnic':lesson?'Pizza fractions':done?'Problem solved':'Try one yourself';
     $('#pizza-directions').textContent=picnic ? 'Ask Haven to give Mia a clue. Leave the number of cups for her to figure out.' : lesson
-      ? (r.pieces ? (r.pair.length===1 ? 'Look at the shaded part. Next, try comparing two shares.' : !r.cut && r.pair[0][1]!==r.pair[1][1] ? 'These slices are different sizes. Compare the shaded areas. Then tap Next to try one yourself.' : 'Count the shaded slices of the same size. Then tap Next to try one yourself.') : 'Ask Haven to draw a share of this pizza.')
+      ? (r.pieces ? (r.pair.length===1 ? 'Look at the shaded part. Next, try comparing two shares.' : !r.cut && r.pair[0][1]!==r.pair[1][1] ? 'These slices are different sizes. Compare the shaded areas. Then tap Next to try one yourself.' : 'Count the shaded slices of the same size. Then tap Next to try one yourself.') : 'Ask Haven to draw two pizza shares. Use different fractions so your grandkid can solve the homework.')
       : 'Count the colored slices. Which share is larger?';
     if(picnic) $('#pizza-directions').textContent=R.level(r,'picnic')==='Harder'?
       'Write a request that lets Mia work out the answer herself.':'Ask for a drawing or one clue. Leave the counting to Mia.';
@@ -2584,6 +2621,7 @@ window.PVRecordedAI = [
       const share=data.solvedShare || (solved && F.questions[solved.index]?.answer);
       const clue=data.picnicClue || (picnic?.lastPrompt && F.picnicResponse(picnic.lastPrompt).clue);
       const clues={
+        song:'I still sing our counting song! I tapped each plate and packed the cups myself.',
         picture:'You asked for a picture of the plates. I could count the cups myself!',
         question:'You asked Haven to give me a question. I got to do the counting!',
         pairs:'You helped me match a cup to each plate. Even Grandma got one!',

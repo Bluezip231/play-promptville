@@ -118,7 +118,7 @@
     $('#pizza-who').textContent=picnic?'Mia asks':lesson?'Your grandkid asks':'Your turn';
     $('#pizza-title').textContent=picnic?'Mia’s picnic':lesson?'Pizza fractions':done?'Problem solved':'Try one yourself';
     $('#pizza-directions').textContent=picnic ? 'Ask Haven to give Mia a clue. Leave the number of cups for her to figure out.' : lesson
-      ? (r.pieces ? (r.pair.length===1 ? 'Look at the shaded part. Next, try comparing two shares.' : !r.cut && r.pair[0][1]!==r.pair[1][1] ? 'These slices are different sizes. Compare the shaded areas. Then tap Next to try one yourself.' : 'Count the shaded slices of the same size. Then tap Next to try one yourself.') : 'Ask Haven to draw a share of this pizza.')
+      ? (r.pieces ? (r.pair.length===1 ? 'Look at the shaded part. Next, try comparing two shares.' : !r.cut && r.pair[0][1]!==r.pair[1][1] ? 'These slices are different sizes. Compare the shaded areas. Then tap Next to try one yourself.' : 'Count the shaded slices of the same size. Then tap Next to try one yourself.') : 'Ask Haven to draw two pizza shares. Use different fractions so your grandkid can solve the homework.')
       : 'Count the colored slices. Which share is larger?';
     if(picnic) $('#pizza-directions').textContent=R.level(r,'picnic')==='Harder'?
       'Write a request that lets Mia work out the answer herself.':'Ask for a drawing or one clue. Leave the counting to Mia.';
@@ -255,6 +255,7 @@
       const share=data.solvedShare || (solved && F.questions[solved.index]?.answer);
       const clue=data.picnicClue || (picnic?.lastPrompt && F.picnicResponse(picnic.lastPrompt).clue);
       const clues={
+        song:'I still sing our counting song! I tapped each plate and packed the cups myself.',
         picture:'You asked for a picture of the plates. I could count the cups myself!',
         question:'You asked Haven to give me a question. I got to do the counting!',
         pairs:'You helped me match a cup to each plate. Even Grandma got one!',
