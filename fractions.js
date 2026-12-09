@@ -203,6 +203,7 @@
     return {reply, drawing, feedback:'She still gets to find the total. Picnic challenge complete!', success:true};
   }
   function scoreHint(outcomes,r,progress) {
+    globalThis.PVShare?.send(r.phase==='picnic'?7:6,'turn',progress?2:0,r.hint?.seen?r.hint.arm:-1);
     if(r.hint?.seen) {
       const index=2*r.hint.arm;
       outcomes[index]++;
@@ -214,7 +215,7 @@
     const r=data.round;
     const picnic=r.phase==='picnic';
     if (!picnic && r.phase!=='practice') return;
-    if (!r.hint) r.hint={arm:window.PVLearn.chooseHint(picnic?data.picnicOutcomes:data.outcomes),seen:false};
+    if (!r.hint) r.hint={arm:window.PVLearn.chooseHint(picnic?data.picnicOutcomes:data.outcomes,picnic?7:6),seen:false};
     r.reply=(picnic?picnicHints:hints(questions[r.index]))[r.hint.arm];
     if(picnic) {r.feedback=''; r.drawing=false;}
   }
@@ -231,7 +232,7 @@
       return;
     }
     if (r.phase==='lesson') {
-      r.reply=teach(r,raw);
+      r.reply=teach(r,raw);globalThis.PVShare?.send(5,'turn',r.pieces?1:0);
       // If the player requests the planned challenge as an example, deal another pair.
       const shown=r.pair.map(([n,d])=>n/d);
       if (q.choices.every(choice=>{
@@ -243,7 +244,7 @@
     if (r.phase!=='practice') return;
     const pick=chosen(raw,q.choices), right=pick===q.answer;
     if (!pick && !q.choices.some(c=>normalize(raw).includes(c)) && /\b(hint|help|stuck|show|explain|unsure|don.t know)\b/i.test(raw)) {askHint(data);return;}
-    if (!pick) { r.reply='Which fraction do you choose? Type one fraction, such as the one printed on either card.'; return; }
+    if (!pick) { globalThis.PVShare?.send(6,'turn',0);r.reply='Which fraction do you choose? Type one fraction, such as the one printed on either card.'; return; }
     scoreHint(data.outcomes,r,right);
     if (!right) {r.reply='Give it another try. You can change your answer or ask for a hint.';return;}
     r.phase='done'; data.counts[r.helped?0:1]++;

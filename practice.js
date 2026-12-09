@@ -96,7 +96,10 @@ window.Practice=(()=>{
         const task=document.createElement('div');compare.append(task);
         task.innerHTML='<h3 tabindex="-1">Spot the mistake</h3><p>Here’s a made-up AI reply for '+x.person+'.</p><p class="example">'+x.sample+'</p><p>Which follow-up would help most?</p>';
         const feedback=document.createElement('p');feedback.setAttribute('role','status');
+        let first=true;
         x.choices.forEach((choice,i)=>btn(choice,()=>{
+          if(first)window.PVShare?.send([0,3,6,7][['birthdayEnd','posterEnd','pizzaEnd','picnicEnd'].findIndex(k=>lessons[k]===x)],'check',Number(i===x.correct));
+          first=false;
           if(i!==x.correct){feedback.textContent=x.retry+' Try again.';feedback.scrollIntoView({block:'nearest'});return;}
           task.innerHTML='<h3 tabindex="-1">That helps '+x.person+'!</h3><p>A better reply could be</p><p class="example">'+x.result+'</p><p>'+x.lesson+'</p><p>Tomorrow, try this skill with a different example. You can find it again under Games → Practice again.</p>';
           btn('Back to my game',()=>d.close(),false,task);

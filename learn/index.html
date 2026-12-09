@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#fbf4e4">
+  <title>Promptville · Learn to chat with AI</title>
+  <style>
+    :root {
+      color-scheme: light;
+      background: #fbf4e4;
+      color: #243833;
+      font-family: system-ui, sans-serif;
+      line-height: 1.5;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; overflow-wrap: anywhere; }
+    main {
+      max-width: 44rem;
+      margin-inline: auto;
+      padding: clamp(12px, 5vw, 2rem);
+    }
+    header { text-align: center; }
+    h1, h2 {
+      margin: 0;
+      color: #114f49;
+      font-family: Georgia, serif;
+      line-height: 1.12;
+    }
+    h1 {
+      margin-block: .12em .22em;
+      font-size: min(13vw, clamp(1.55rem, 1.2rem + 5.8vw, 4.25rem));
+      letter-spacing: -.04em;
+    }
+    .town {
+      display: block;
+      width: 100%;
+      height: auto;
+      border: 1px solid #a29370;
+      padding: .2rem;
+      background: #fffbf1;
+    }
+    header p {
+      max-width: 32rem;
+      margin: .75rem auto;
+      font-size: 1.2rem;
+    }
+    nav {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: .25rem;
+    }
+    a {
+      display: inline-flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 48px;
+      padding: .5rem 1rem;
+      color: #114f49;
+      font-size: 1.2rem;
+      font-weight: 650;
+      text-underline-offset: .18em;
+    }
+    .play {
+      width: min(100%, 23rem);
+      min-height: 56px;
+      background: #095953;
+      color: white;
+      border-radius: .65rem;
+      font-size: 1.4rem;
+      text-decoration: none;
+    }
+    .play:hover { background: #064640; }
+    a:focus-visible { outline: 3px solid #873717; outline-offset: 3px; }
+    section {
+      margin-block: 1.25rem;
+      padding-top: 1rem;
+      border-top: 3px double #938468;
+    }
+    h2 { font-size: 1.75rem; }
+    ul {
+      margin: .5rem 0 0;
+      padding-inline-start: min(1.35rem, 7vw);
+      overflow-wrap: anywhere;
+      font-size: 1.15rem;
+    }
+    li { padding: .65rem 0 .65rem .15rem; }
+    li + li { border-top: 1px solid #d5cbb5; }
+    li::marker { color: #97502f; }
+    li strong { display: block; }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <h1>Promptville</h1>
+      <img class="town" src="../art/town.jpg" width="1200" height="775"
+           alt="Rose’s Diner and a striped pie stall face the town fountain.">
+      <p>Learn to chat with AI as you help your neighbors through four lessons in one game.</p>
+      <nav aria-label="Promptville links">
+        <a class="play" id="play" href="../">Play</a>
+        <a id="results" href="../stats/">Results</a>
+      </nav>
+    </header>
+    <section aria-labelledby="lessons">
+      <h2 id="lessons">What you’ll learn</h2>
+      <ul>
+        <li><strong>Give AI the right details</strong>Make Biscuit’s birthday invitation.</li>
+        <li><strong>Ask AI for changes</strong>Revise Rose’s bake sale poster.</li>
+        <li><strong>Ask for an explanation</strong>Compare fractions with pizza slices.</li>
+        <li><strong>Ask for just a hint</strong>Help Mia pack a picnic.</li>
+      </ul>
+    </section>
+  </main>
+  <script>
+    if (location.hostname === 'learn.ishawver.com') {
+      document.getElementById('play').href = 'https://promptville.ishawver.com/';
+      document.getElementById('results').href = 'https://stats.ishawver.com/';
+    }
+  </script>
+</body>
+</html>

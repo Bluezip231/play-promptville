@@ -659,7 +659,7 @@
       (poster ? '<p>'+html(parkStatus)+'</p>'+button('flyer','See your poster','plain') : '') +
       '<div class="town-tools">'+button('new','New chat','plain')+button('history','History','plain')+
       button('practice','Practice again','plain')+button('replay-opening','Watch the story movies','link')+button('stats','Learning dashboard','link')+button('share-stats','Share my results','link')+'</div>'+
-      (window.PromptvilleOffline?'':'<a class="offline-link" href="Pizza-fractions.html" download>Save pizza game offline</a>'));
+      (window.PVShare?.ui()||'')+(window.PromptvilleOffline?'':'<a class="offline-link" href="Pizza-fractions.html" download>Save pizza game offline</a>'));
     if (card) drawCard(panel.querySelector('.map-card'),card);
     if (poster) window.PromptvillePoster.draw(panel.querySelector('.map-print'),poster).catch(() => announce('Couldn’t open the poster.'));
   }
@@ -898,7 +898,7 @@
       case 'rate': {
         const local=learning().local, counts=local.weeks[c.startedWeek];
         if(c.rating!=null) counts[2+c.rating]--;
-        c.rating=Number(b.dataset.score); counts[2+c.rating]++;local.rev++;save();
+        c.rating=Number(b.dataset.score); counts[2+c.rating]++;window.PVShare?.send(c.story==="bake"?3:0,"rating",c.rating);local.rev++;save();
         const area=b.closest('.rating');
         area.querySelectorAll('[data-score]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));
         area.querySelector('[role=status]').textContent='Saved as '+ratings[c.rating]+'. You can change it anytime.';

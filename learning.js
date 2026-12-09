@@ -24,9 +24,10 @@
   function total(reports) { return sum(reports.flatMap(r=>Object.values(r.weeks))); }
   // UCB1 tries each hint before trading off success and uncertainty.
   function choose(counts,s) {
-    return chooseHint(counts.slice(6+s*5));
+    return chooseHint(counts.slice(6+s*5),s);
   }
-  function chooseHint([n,w,m,v]) {
+  function chooseHint([n,w,m,v],stage) {
+    if(!n&&!m)return globalThis.PVShare?.first(stage)||0;
     if(!n || !m) return n ? 1 : 0;
     const score=(tries,wins)=>wins/tries+Math.sqrt(2*Math.log(n+m)/tries);
     return Number(score(m,v)>score(n,w));
@@ -52,6 +53,7 @@
     if(!c.startedWeek){ c.startedWeek=week(); counts[0]++; }
     const goal=bake ? readablePoster(r) : r.ready;
     const progress=bake ? r.kind==='poster' && posterScore(r)>posterScore(prev) : r.ready || correct(r)>correct(prev) || (s===0 && r.kind==='clarify' && !!r.state.ask);
+    if(r.kind!=='hint')globalThis.PVShare?.send(c.coach?.seen?c.coach.s:s,'turn',goal?2:progress?1:0,c.coach?.seen?c.coach.arm:-1);
     if(c.coach?.seen && r.kind!=='hint'){
       const i=6+c.coach.s*5+c.coach.arm*2;
       counts[i]++; if(progress) counts[i+1]++;
