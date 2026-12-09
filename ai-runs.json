@@ -14,7 +14,7 @@
       ],
       "person": [
         0,
-        2
+        1
       ]
     },
     "observation": "Haven phone check 2026-12-08"
@@ -29,10 +29,6 @@
     "done": true,
     "steps": {
       "start": [
-        0,
-        1
-      ],
-      "size": [
         0,
         1
       ]
@@ -71,10 +67,6 @@
       "clue": [
         1,
         2
-      ],
-      "total": [
-        1,
-        1
       ]
     },
     "observation": "Haven phone check 2026-12-08"
