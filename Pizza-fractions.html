@@ -2691,7 +2691,7 @@ window.Practice=(()=>{
     const [tip,rating]=latest && current().startedWeek ? feedback(current()) : ['',''];
     return '<article class="turn' + (story === bake && latest && r.state.poster ? ' has-poster' : '') + '"><div class="bubble">' + html(turn.q) + (turn.attached ? '<div class="small">Sent with this message · ' + html(story.noteTitle) + '</div>' : '') +
       '</div><div class="turn-tools">' + button('edit', 'Edit a copy', 'link', actions) + button('copy-request','Copy request','link',actions) +
-      '</div>' + who.outerHTML + '<p class="reply">' + html(r.text) + '</p>' + reminder + (r.card ? invitation(r) : '') + tip + ending + (current().reached ? rating : '') + '</article>';
+      '</div>' + who.outerHTML + '<p class="reply">' + html(r.text) + '</p>' + reminder + (r.card ? invitation(r) : '') + tip + ending + (current().reached && (current().story==="bake" || current().completed) ? rating : '') + '</article>';
   }
   function fit() {
     dock.classList.toggle('drafting',!!box.value.trim());
@@ -2878,6 +2878,7 @@ window.Practice=(()=>{
     show(celebrate?'You did it!':'On the diner door', '<div class="door-scene"><canvas aria-hidden="true"></canvas></div><p>' +
       html([birthday.cardTitle(card), ...birthday.cardLines(card)].join(' · ')) +
       '</p>' + (celebrate?'<p>Your invitation is up! In a real AI chat, you can add details and fix mistakes the same way.</p><div class="row">'+button('challenge','Try the bake sale')+button('town','Games','plain')+'</div>':'') +
+      (celebrate && current().startedWeek ? feedback(current())[1] : '') +
       button('read-hung','Read the invitation','link') + ' ' + button('close','Back to the game','plain'));
     drawCard(panel.querySelector('.door-scene canvas'),card);
     if(celebrate){
@@ -2921,7 +2922,7 @@ window.Practice=(()=>{
   function feedback(c){
     const tip=c.coach ? '<aside class="takeaway coach"><strong>Try this</strong><p>'+html(L.tips[c.coach.s][c.coach.arm])+'</p>'+
       (c.streak===0 ? button('coach-example','Help me write it','plain') : '')+'</aside>' : '';
-    return [tip,'<details class="rating" '+(c.reached?'open':'')+'><summary>How was this game?</summary><p>Optional. Your rating stays here unless you share a report.</p><div class="row">'+
+    return [tip,'<details class="rating" '+(c.reached?'open':'')+'><summary>How was this game?</summary><p>Optional. Your rating stays here unless you share results.</p><div class="row">'+
       ratings.map((x,i)=>button('rate',x,'plain','aria-pressed="'+(c.rating===i)+'" data-score="'+i+'"')).join('')+'</div><p role="status">'+(c.rating!=null?'Rating saved. You can change it anytime.':'')+'</p>'+button('stats','View progress','link')+'</details>'];
   }
   const percent=(w,n)=>n?Math.round(100*w/n)+'%':'No attempts yet';
@@ -3400,9 +3401,10 @@ window.Practice=(()=>{
         const local=learning().local, counts=local.weeks[c.startedWeek];
         if(c.rating!=null) counts[2+c.rating]--;
         c.rating=Number(b.dataset.score); counts[2+c.rating]++;window.PVShare?.send(c.story==="bake"?3:0,"rating",c.rating);local.rev++;save();
-        const area=b.closest('.rating');
-        area.querySelectorAll('[data-score]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));
-        area.querySelector('[role=status]').textContent='Saved as '+ratings[c.rating]+'. You can change it anytime.';
+        for(const area of document.querySelectorAll('.rating')){
+          area.querySelectorAll('[data-score]').forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.score===b.dataset.score)));
+          area.querySelector('[role=status]').textContent='Saved as '+ratings[c.rating]+'. You can change it anytime.';
+        }
         return;
       }
       case 'practice':
