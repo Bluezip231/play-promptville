@@ -68,7 +68,11 @@ footer{margin:1rem 0 2rem;border:0}
 <details><summary>Never used AI before?</summary><p>Type what you want as if you were asking a friend. Read the reply and tell it what to change. Practice Haven uses prepared replies, so use the pretend details in the stories. A real AI can also make mistakes.</p></details>
 <details><summary>Try it outside the game</summary><p>In an AI chat, try “Help me plan a family lunch. Ask me what you need to know first.” Then ask for a shopping list. Check that the amounts make sense for your guests.</p></details>
 <details><summary>Playing together on one phone?</summary><p>Take turns being the person who types. Let the other person check the answer. Then swap roles and try a new story. Use made-up details and keep personal information out of the chat.</p></details>
-</section></article></main>
+</section></article>
+<section aria-labelledby="community"><h2 id="community">Community tools</h2>
+<p>Make a large-print schedule and practice asking AI about changes or cancellations using sample events.</p>
+<nav><a id="board" href="board.html">Try the community bulletin</a></nav>
+</section></main>
 <footer><strong>Made by Isaiah Shawver</strong><small>Practice at your own pace.</small></footer>
 <script>
 for(const filters of document.querySelectorAll('.filters')){
@@ -80,6 +84,7 @@ filters.addEventListener('click',e=>{
 });
 }
 if(location.hostname==='learn.ishawver.com'){
+ document.getElementById('board').href='/learn/board.html';
  document.getElementById('play').href='https://promptville.ishawver.com/';
  for(const a of document.querySelectorAll('#stories a'))a.href='https://promptville.ishawver.com/'+a.hash;
  document.getElementById('results').href='https://stats.ishawver.com/';

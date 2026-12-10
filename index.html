@@ -1929,7 +1929,7 @@ window.PVRecordedAI = [
   function attempt(owner, part) {
     if (!part) { delete owner.stuck; return; }
     const count = owner.stuck?.part === part ? owner.stuck.count + 1 : 1;
-    owner.stuck = {part, count: Math.min(2, count)};
+    owner.stuck = {part, count: Math.min(3, count)};
   }
   // The second measured hint gives a concrete starting point. Both leave the full example optional.
   const starters = {
@@ -1959,7 +1959,7 @@ window.PVRecordedAI = [
     const who = game === 'pizza' || game === 'picnic' ? 'Mia' : 'Rose';
     const clue = arm === 1 && starters[game]?.[stuck.part] || entry[1];
     return '<aside class="takeaway part-help"><strong>' + who + '</strong><p>' + clue +
-      '</p><details><summary>Show an example</summary><p>' + entry[2] +
+      '</p><details' + (stuck.count >= 3 ? ' open' : '') + '><summary>Show an example</summary><p>' + entry[2] +
       '</p></details><button class="link" data-action="confusion">Which part was confusing?</button></aside>';
   }
   window.PVGameHelp = {parts, birthdayPart, bakePart, attempt, markup};
