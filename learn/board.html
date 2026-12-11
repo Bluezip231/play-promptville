@@ -45,7 +45,7 @@ dialog::backdrop {background:#0a2423aa}
 <details><summary>Ask your AI about this schedule</summary>
 <p>Copy the events shown above and paste them into your AI chat. Add a question like “Can I still go to lunch tomorrow?” Check the date and any cancellations. Copy again after changes.</p>
 <textarea readonly id="output" rows="6" aria-label="Schedule for your AI"></textarea>
-<div class="actions"><button id="copy">Copy for AI</button><button id="download">Save JSON for an agent</button></div>
+<div class="actions"><button id="copy">Copy for AI</button><button id="download">Save JSON for an agent</button><button id="workshop">Open selected events in workshop</button></div>
 <p id="notice" role="status"></p>
 </details>
 <button id="samples">Hide sample events</button>
@@ -181,6 +181,10 @@ $('print').onclick=()=>{render();window.print()};
 $('copy').onclick=async()=>{
   try {await navigator.clipboard.writeText($('output').value);$('notice').textContent='Copied. Paste into your AI chat and ask your question.'}
   catch {$('output').select();$('notice').textContent='Use Copy on the selected text.'}
+};
+$('workshop').onclick=()=>{
+  try{sessionStorage.setItem('bulletin.selected',snapshot);location.href='workflow.html#board'}
+  catch{$('notice').textContent='Download the bulletin JSON and open it in the workshop.'}
 };
 $('download').onclick=()=>{
   const link=document.createElement('a');
