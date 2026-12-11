@@ -4,7 +4,7 @@
 <main><div class="intro"><div><h1>Bulletin workshop</h1><p>Turn a schedule into a community update. Move the cards, connect the steps, then run your workflow.</p></div><button id="run" class="primary">▶ Run workflow</button></div>
 <section aria-labelledby="canvas-title"><div class="bar"><h2 id="canvas-title">Workflow</h2><span id="saved"></span></div>
 <div class="controls"><label>Add a step <select id="kind"><option value="read">Read schedule</option><option value="filter">Choose events</option><option value="draft">Draft bulletin</option></select></label><button id="add">Add step</button><button id="reset">Load example</button></div>
-<p id="guide">Drag a card by its heading. To connect two cards, choose Out on the first and In on the next.</p>
+<p id="guide">Move cards by their headings. Drag from Out to In to connect two steps, or tap Out and then In.</p>
 <div id="canvas"><svg id="wires" aria-hidden="true"></svg><div id="cards"></div></div>
 <div id="connections"></div><div role="status" id="message"></div></section>
 <section><div class="bar"><h2>Schedule</h2><span id="count"></span></div><p id="source"></p><div class="controls"><label class="file">Open bulletin JSON<input type="file" id="file" accept=".json,application/json"></label><button id="sample">Use sample schedule</button><button id="export">Download workflow for Haven</button></div></section>

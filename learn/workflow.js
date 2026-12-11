@@ -48,6 +48,42 @@ function layout(){
 function move(n,x,y){
   const [kx,ky]=phone.matches?['mx','my']:['x','y'];n[kx]=clamp(x);n[ky]=clamp(y);
 }
+function connect(from,to){
+  if(!from){say('Choose Out on the previous card first.');return}
+  if(from===to){say('Choose a different card.');return}
+  if(graph.edges.some(([a,b])=>a===from||b===to)){say('Disconnect the existing link first.');return}
+  graph.edges.push([from,to]);armed=null;say('Steps connected.');changed();
+}
+function wireDrag(out,n){
+  let dragged=false;
+  out.onpointerdown=e=>{
+    if(e.button!==0)return;
+    dragged=false;let trail=null;
+    const box=$('canvas').getBoundingClientRect(), startX=e.clientX, startY=e.clientY;
+    out.setPointerCapture(e.pointerId);
+    out.onpointermove=m=>{
+      if(!dragged && Math.hypot(m.clientX-startX,m.clientY-startY)<5)return;
+      dragged=true;
+      if(!trail){
+        trail=document.createElementNS('http://www.w3.org/2000/svg','path');
+        trail.classList.add('trail');$('wires').append(trail);
+      }
+      trail.setAttribute('d','M '+(startX-box.left)+' '+(startY-box.top)+' L '+(m.clientX-box.left)+' '+(m.clientY-box.top));
+    };
+    out.onpointerup=m=>{
+      if(!dragged)return;
+      const input=document.elementFromPoint(m.clientX,m.clientY)?.closest('[data-input]');
+      if(input)connect(n.id,input.dataset.input);
+      else say('Drop the line on the In button of the next card.');
+      trail?.remove();
+    };
+    out.onlostpointercapture=()=>{trail?.remove();out.onpointermove=null;out.onpointerup=null};
+  };
+  out.onclick=()=>{
+    if(dragged){dragged=false;return}
+    armed=armed===n.id?null:n.id;render();say(armed?'Now choose In on the next card.':'Connection canceled.');
+  };
+}
 function makeCard(n){
   const c=el('div','');c.className='card';c.dataset.type=n.type;c.id='card-'+n.id;
   const handle=el('button',steps[n.type]);handle.className='handle';handle.title='Drag to move, or use the arrow keys';c.append(handle);
@@ -64,13 +100,13 @@ function makeCard(n){
     s.value=n.mode;s.onchange=()=>{n.mode=s.value;save();clearResults()};c.append(s);
   }
   const ports=el('div','');ports.className='ports';c.append(ports);
-  if(n.type!=='read')ports.append(button('In',()=>{
-    if(!armed){say('Choose Out on the previous card first.');return}
-    if(armed===n.id){say('Choose a different card.');return}
-    if(graph.edges.some(([a,b])=>a===armed||b===n.id)){say('Disconnect the existing link first.');return}
-    graph.edges.push([armed,n.id]);armed=null;say('Steps connected.');changed();
-  }));
-  if(n.type!=='draft'){const out=button('Out',()=>{armed=armed===n.id?null:n.id;render();say(armed?'Now choose In on the next card.':'Connection canceled.')});out.setAttribute('aria-pressed',String(armed===n.id));if(armed===n.id)out.className='armed';ports.append(out)}
+  if(n.type!=='read'){
+    const input=button('In',()=>connect(armed,n.id));input.dataset.input=n.id;ports.append(input);
+  }
+  if(n.type!=='draft'){
+    const out=el('button','Out');out.className=armed===n.id?'wire-out armed':'wire-out';
+    out.setAttribute('aria-pressed',String(armed===n.id));wireDrag(out,n);ports.append(out);
+  }
   const remove=button('×',()=>{graph.nodes=graph.nodes.filter(v=>v.id!==n.id);graph.edges=graph.edges.filter(e=>!e.includes(n.id));armed=null;say('Step removed. Use Add step to put it back.');changed()});
   remove.className='remove';remove.setAttribute('aria-label','Remove '+steps[n.type]);ports.append(remove);return c;
 }
@@ -104,6 +140,10 @@ function show(result,engine){
   const draft=el('p',result.ok?result.draft:result.error);draft.className='draft';$('output').append(draft);
   for(const [i,step] of result.trace.entries()){
     const row=el('details','');row.append(el('summary',(i+1)+'. '+step.step+(step.error?' · stopped':'')));
+    if(!step.error && Array.isArray(step.output)){
+      const names=step.output.slice(0,3).map(e=>e.title).join(', ');
+      row.append(el('p',step.output.length+' '+(step.output.length===1?'event':'events')+(names?' · '+names:'')+(step.output.length>3?'…':'')));
+    }
     if(step.error)row.append(el('p',step.error));else for(const key of ['input','output'])row.append(el('strong',key==='input'?'Input':'Output'),el('pre',typeof step[key]==='string'?step[key]:JSON.stringify(step[key],null,2)));
     $('output').append(row);
   }
