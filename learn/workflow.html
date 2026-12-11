@@ -1,12 +1,35 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Bulletin workshop · Learn with Isaiah</title><link rel="stylesheet" href="workflow.css?v=2"></head>
-<body><header><a href="./">Learn with Isaiah</a><a href="board.html">Community bulletin ↗</a></header>
-<main><div class="intro"><div><h1>Bulletin workshop</h1><p>Turn a schedule into a community update. Move the cards, connect the steps, then run your workflow.</p></div><button id="run" class="primary">▶ Run workflow</button></div>
-<section aria-labelledby="canvas-title"><div class="bar"><h2 id="canvas-title">Workflow</h2><span id="saved"></span></div>
-<div class="controls"><label>Add a step <select id="kind"><option value="read">Read schedule</option><option value="filter">Choose events</option><option value="draft">Draft bulletin</option></select></label><button id="add">Add step</button><button id="reset">Load example</button></div>
-<p id="guide">Move cards by their headings. Drag from Out to In to connect two steps, or tap Out and then In.</p>
-<div id="canvas"><svg id="wires" aria-hidden="true"></svg><div id="cards"></div></div>
-<div id="connections"></div><div role="status" id="message"></div></section>
-<section><div class="bar"><h2>Schedule</h2><span id="count"></span></div><p id="source"></p><div class="controls"><label class="file">Open bulletin JSON<input type="file" id="file" accept=".json,application/json"></label><button id="sample">Use sample schedule</button><button id="export">Download workflow for Haven</button></div></section>
-<section id="result"><div class="bar"><h2>Run results</h2><span id="engine"></span></div><p id="empty">Run the example to see which events made it into the draft.</p><div id="output"></div></section>
-</main><script type="module" src="workflow.js?v=2"></script></body></html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Bulletin workshop · Learn with Isaiah</title>
+  <link rel="stylesheet" href="workflow.css?v=3">
+</head>
+<body>
+<header><a href="./">Learn with Isaiah</a><a href="board.html">Community bulletin ↗</a></header>
+<main>
+  <div class="intro">
+    <div><h1>Bulletin workshop</h1><p>Run the connected steps to make a notice. Change which events to include, then try it again.</p></div>
+    <button id="run" class="primary" aria-controls="result">▶ Run workflow</button>
+  </div>
+  <section id="result" aria-labelledby="result-title" hidden>
+    <div class="bar"><h2 id="result-title" tabindex="-1">Bulletin draft</h2><span id="engine"></span></div>
+    <div id="output"></div>
+    <div class="controls review-actions">
+      <button id="copy">Copy bulletin</button><button id="print">Print large text</button><button id="edit">Back to workflow</button>
+    </div>
+    <p id="copy-status" role="status"></p>
+  </section>
+  <section id="editor" aria-labelledby="canvas-title">
+    <div class="bar"><h2 id="canvas-title" tabindex="-1">Workflow</h2><span id="saved"></span></div>
+    <div class="controls"><label>Add a step <select id="kind"><option value="read">Read schedule</option><option value="filter">Choose events</option><option value="draft">Draft bulletin</option></select></label><button id="add">Add step</button><button id="undo" disabled>Undo edit</button><button id="reset">Load example</button></div>
+    <p id="guide">Move cards by their headings. Drag from Out to In to connect two steps, or tap Out and then In.</p>
+    <div id="canvas"><svg id="wires" aria-hidden="true"></svg><div id="cards"></div></div>
+    <div id="connections"></div><div role="status" id="message"></div>
+  </section>
+  <section><div class="bar"><h2>Schedule</h2><span id="count"></span></div><p id="source"></p>
+    <div class="controls"><label class="file">Open bulletin JSON<input type="file" id="file" accept=".json,application/json"></label><button id="sample">Use sample schedule</button><button id="export">Download workflow for Haven</button></div>
+  </section>
+</main><script type="module" src="workflow.js?v=3"></script>
+</body></html>

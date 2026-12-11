@@ -21,8 +21,28 @@ if(location.hash==='#board'){
   catch{say('The selected bulletin is unavailable. Showing the sample schedule.')}
 }
 function save(){try{localStorage.setItem(savedKey,JSON.stringify(graph));$('saved').textContent='Layout saved on this device'}catch{$('saved').textContent='Layout could not be saved'}}
-function clearResults(){revision++;$('output').replaceChildren();$('engine').textContent='';$('empty').hidden=false}
-function changed(){save();clearResults();render()}
+const edits=[];
+let savedLayout=JSON.stringify(graph);
+let copyText='';
+function recordEdit(){
+  const next=JSON.stringify(graph);
+  if(next===savedLayout)return;
+  edits.push(savedLayout);
+  if(edits.length>20)edits.shift();
+  savedLayout=next;
+  $('undo').disabled=false;
+}
+function clearResults(){
+  revision++;copyText='';$('copy-status').textContent='';$('output').replaceChildren();
+  $('engine').textContent='';$('result').hidden=true;$('run').textContent='▶ Run workflow';
+}
+$('undo').onclick=()=>{
+  if(!edits.length)return;
+  savedLayout=edits.pop();graph=JSON.parse(savedLayout);armed=null;
+  $('undo').disabled=!edits.length;save();clearResults();render();say('Previous layout restored.');
+};
+
+function changed(){recordEdit();save();clearResults();render()}
 function point(n){
   if(!phone.matches)return [n.x,n.y];
   return [n.mx??(n.type==='filter'?78:8),n.my??({read:4,filter:48,draft:95}[n.type])];
@@ -87,17 +107,17 @@ function wireDrag(out,n){
 function makeCard(n){
   const c=el('div','');c.className='card';c.dataset.type=n.type;c.id='card-'+n.id;
   const handle=el('button',steps[n.type]);handle.className='handle';handle.title='Drag to move, or use the arrow keys';c.append(handle);
-  handle.onkeydown=e=>{const delta={ArrowRight:[4,0],ArrowLeft:[-4,0],ArrowUp:[0,-4],ArrowDown:[0,4]}[e.key];if(delta){e.preventDefault();const [x,y]=point(n);move(n,x+delta[0],y+delta[1]);layout();save()}};
+  handle.onkeydown=e=>{const delta={ArrowRight:[4,0],ArrowLeft:[-4,0],ArrowUp:[0,-4],ArrowDown:[0,4]}[e.key];if(delta){e.preventDefault();const [x,y]=point(n);move(n,x+delta[0],y+delta[1]);layout();recordEdit();save()}};
   handle.onpointerdown=e=>{
     if(e.button!==0)return;
     handle.setPointerCapture(e.pointerId);const [x,y]=point(n),startX=e.clientX,startY=e.clientY;
     handle.onpointermove=m=>{move(n,x+(m.clientX-startX)*100/Math.max(1,$('canvas').clientWidth-c.offsetWidth),y+(m.clientY-startY)*100/Math.max(1,$('canvas').clientHeight-c.offsetHeight));layout()};
-    handle.onlostpointercapture=()=>{handle.onpointermove=null;save()};
+    handle.onlostpointercapture=()=>{handle.onpointermove=null;recordEdit();save()};
   };
   if(n.type==='filter'){
     const s=el('select','');s.setAttribute('aria-label','Which events to include');
     for(const [value,label] of Object.entries(filters)){const o=el('option',label);o.value=value;s.append(o)}
-    s.value=n.mode;s.onchange=()=>{n.mode=s.value;save();clearResults()};c.append(s);
+    s.value=n.mode;s.onchange=()=>{n.mode=s.value;recordEdit();save();clearResults()};c.append(s);
   }
   const ports=el('div','');ports.className='ports';c.append(ports);
   if(n.type!=='read'){
@@ -117,10 +137,17 @@ function render(){
     const row=el('div','');row.className='links';row.append(el('span',a+' → '+b),button('Disconnect',()=>{graph.edges=graph.edges.filter(e=>e!==edge);armed=null;say('Link removed.');changed()}));
     $('connections').append(row);
   }
+  const picker=$('kind');
+  for(const option of picker.options)option.disabled=graph.nodes.some(n=>n.type===option.value);
+  const available=Array.from(picker.options).filter(option=>!option.disabled);
+  picker.disabled=$('add').disabled=!available.length;
+  if(available.length&&picker.selectedOptions[0]?.disabled)picker.value=available[0].value;
   $('count').textContent=events.length+' events';$('source').textContent=source;layout();
 }
 $('add').onclick=()=>{const type=$('kind').value;if(graph.nodes.some(n=>n.type===type)){say('That step is already on the canvas.');return}
- graph.nodes.push({...starter().nodes.find(n=>n.type===type)});say('Step added. Connect it using Out and In.');changed()};
+ const node={...starter().nodes.find(n=>n.type===type)};
+ while(graph.nodes.some(n=>n.id===node.id))node.id=crypto.randomUUID();
+ graph.nodes.push(node);say('Step added. Connect it using Out and In.');changed()};
 $('reset').onclick=()=>{graph=starter();armed=null;say('Example connections restored.');changed()};
 $('sample').onclick=()=>{events=sample;source='Haven’s fictional schedule · December 14–20';say('Sample schedule loaded.');clearResults();render()};
 $('file').onchange=async()=>{
@@ -129,17 +156,67 @@ $('file').onchange=async()=>{
     if(!Array.isArray(data?.events)||data.events.length>200)throw Error('Choose a bulletin JSON with up to 200 events.');
     if(data.graph&&!validLayout(data.graph))throw Error('The workflow layout could not be read.');
     if($('remote'))$('remote').checked=false;
-    if(data.graph){graph=data.graph;armed=null;save()}
+    if(data.graph){graph=data.graph;armed=null;edits.length=0;savedLayout=JSON.stringify(graph);$('undo').disabled=true;save()}
     events=data.events;source='Opened from '+file.name;say('File opened.');clearResults();render()
   }catch(e){say(e instanceof SyntaxError?'That file is not valid JSON.':e.message)}finally{$('file').value=''}
 };
 $('export').onclick=()=>{const url=URL.createObjectURL(new Blob([JSON.stringify({graph,events},null,2)],{type:'application/json'}));
   const a=el('a','');a.href=url;a.download='bulletin-workflow.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)};
+const printedDay=new Intl.DateTimeFormat('en-US',{weekday:'long',month:'long',day:'numeric',year:'numeric',timeZone:'UTC'});
+function eventTime(date,time){
+  const [hour,minute]=time.split(':');
+  return printedDay.format(new Date(date+'T12:00:00Z'))+' at '+(+hour%12||12)+':'+minute+(+hour>=12?' PM':' AM');
+}
+function makeNotice(result){
+  const mode=graph.nodes.find(n=>n.type==='filter')?.mode??'all';
+  const title={all:'All events in this schedule',changed:'Changes only',canceled:'Cancellations only'}[mode];
+  const listed=result.trace.at(-1).input;
+  const paper=el('article','');paper.className='draft notice';
+  paper.append(el('h3',title));paper.firstChild.className='notice-title';
+  const scheduleDates=events.map(e=>e.date).sort();
+  const dateRange=scheduleDates.length?[scheduleDates[0],scheduleDates.at(-1)].filter((v,i,a)=>!i||v!==a[0]).join(' to '):'';
+  const period=events===sample?'Sample week · December 14–20, 2026':dateRange?'Source event dates · '+dateRange:'Empty schedule';
+  const meta=el('p',period+' · '+listed.length+' of '+events.length+' events');meta.className='notice-meta';paper.append(meta);
+  const list=el('ul','');list.className='event-list';paper.append(list);
+  for(const e of listed){
+    const status=e.status==='Canceled'?'Canceled':e.movedFrom?'Moved':'Scheduled';
+    const item=el('li','');item.className='notice-event';
+    const name=el('h4',(e.sample?'[Sample] ':'')+e.title+' — ');
+    const tag=el('span',status);tag.className='event-status '+status.toLowerCase();name.append(tag);
+    item.append(name,el('p',eventTime(e.date,e.time)));
+    if(e.movedFrom)item.append(el('p','Originally '+eventTime(...e.movedFrom.split(' '))));
+    if(e.place)item.append(el('p',e.place));
+    if(e.notes)item.append(el('p',e.notes));
+    list.append(item);
+  }
+  if(!listed.length)paper.append(el('p',result.draft));
+  const stamp=el('p','Draft prepared '+new Date().toLocaleString());stamp.className='prepared';paper.append(stamp);
+  copyText=[title,meta.textContent,result.draft,stamp.textContent].join('\n\n');
+  return paper;
+}
+$('copy').onclick=async()=>{
+  try{await navigator.clipboard.writeText(copyText);$('copy-status').textContent='Bulletin copied.'}
+  catch{const range=document.createRange();range.selectNodeContents($('output').querySelector('.notice'));
+    const selection=getSelection();selection.removeAllRanges();selection.addRange(range);
+    $('copy-status').textContent='Bulletin selected. Use your device’s Copy command.'}
+};
+$('print').onclick=()=>window.print();
+$('edit').onclick=()=>{const target=document.querySelector('.card select')||$('canvas-title');target.focus();target.scrollIntoView({block:'center'})};
 function show(result,engine){
-  $('output').replaceChildren();$('empty').hidden=true;$('engine').textContent=engine;
-  const draft=el('p',result.ok?result.draft:result.error);draft.className='draft';$('output').append(draft);
+  $('output').replaceChildren();$('result').hidden=false;$('engine').textContent=engine;
+  $('run').textContent='▶ Run workflow';$('result-title').textContent=result.ok?'Bulletin draft':'Workflow needs attention';
+  $('copy').hidden=$('print').hidden=!result.ok;
+  if(result.ok)$('output').append(makeNotice(result));
+  else{const message=el('p',result.error);message.className='draft';$('output').append(message)}
   for(const [i,step] of result.trace.entries()){
-    const row=el('details','');row.append(el('summary',(i+1)+'. '+step.step+(step.error?' · stopped':'')));
+    const row=el('details','');
+    let outcome='stopped';
+    if(!step.error){
+      if(step.id===graph.nodes.find(n=>n.type==='filter')?.id)outcome=step.output.length+' of '+step.input.length+' included';
+      else if(Array.isArray(step.output))outcome=step.output.length+' read';
+      else outcome='draft ready';
+    }
+    row.append(el('summary',(i+1)+'. '+step.step+' · '+outcome));
     if(!step.error && Array.isArray(step.output)){
       const names=step.output.slice(0,3).map(e=>e.title).join(', ');
       row.append(el('p',step.output.length+' '+(step.output.length===1?'event':'events')+(names?' · '+names:'')+(step.output.length>3?'…':'')));
@@ -147,11 +224,12 @@ function show(result,engine){
     if(step.error)row.append(el('p',step.error));else for(const key of ['input','output'])row.append(el('strong',key==='input'?'Input':'Output'),el('pre',typeof step[key]==='string'?step[key]:JSON.stringify(step[key],null,2)));
     $('output').append(row);
   }
+  $('result-title').focus({preventScroll:true});$('result').scrollIntoView({block:'start'});
 }
 $('run').onclick=async()=>{
-  const run=++revision; say('');
+  const run=++revision; say('');$('copy-status').textContent='';
   if(!$('remote')?.checked){show(runWorkflow(graph,events),'On this device');return}
-  $('engine').textContent='Running on server…';$('output').replaceChildren();$('empty').hidden=true;
+  $('result').hidden=true;$('output').replaceChildren();$('run').textContent='Running…';
   try{const response=await fetch('/api/bulletin',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({graph,events})});
     const result=await response.json();if(!Array.isArray(result.trace)){if(result.error&&run===revision){show({ok:false,error:result.error,trace:[]},'Server response');return}throw Error()}if(run===revision)show(result,'On Isaiah’s server');
   }catch{if(run===revision)show({ok:false,error:'The server could not finish this run. Turn off server execution to try on this device.',trace:[]},'Server unavailable')}
