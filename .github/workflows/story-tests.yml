@@ -1,0 +1,29 @@
+name: Promptville story checks
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node --test tests/*.cjs
+      - name: Report AI playtests and simulated hint choices
+        run: |
+          node tools/report.cjs --write
+          sed '/^The data comes from /d' reports/practice.md >> "$GITHUB_STEP_SUMMARY"
+          git diff --exit-code -- reports/practice.md || {
+            echo 'Update the snapshot with node tools/report.cjs --write'
+            exit 1
+          }
