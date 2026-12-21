@@ -19,8 +19,8 @@ function report(raw) {
   if (raw.length !== rows.length) throw Error('Check for invalid, duplicate or non-AI rounds');
   const lines = [
     '# Promptville · Practice report', '',
-    'In each new test session, Haven plays each story twice in separate phone-sized browsers at the same difficulty. One AI player tries to solve it right away. The other starts with a planned mistake, then uses the feedback. These tests skip the opening movie. Each visit counts once, even when the same tester plays again.', '',
-    'A first try counts when the game scores a move. Drawing pizza is practice. Scoring starts with a comparison or choice. These results describe fictional play and cannot measure what a person learned.', ''
+    'In each new test session, Haven plays each story twice in separate phone-sized browsers at the same difficulty. One AI player tries to solve it right away. The other starts with a planned mistake, then uses the feedback. These eight visits skip the opening movie. Haven checks the conversations, unrelated requests and shortcuts separately. Each visit counts once, even when the same tester plays again.', '',
+    'A first try counts when the game scores a move. Drawing pizza is practice. Scoring starts with a comparison or choice. New pizza rounds also require a slice count. Older rounds ended after the comparison. These results describe fictional play and cannot measure what a person learned.', ''
   ];
   for (const [mode, label] of Object.entries(modes)) {
     const group = rows.filter(r => (r.mode ?? 'legacy') === mode);

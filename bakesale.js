@@ -22,9 +22,33 @@
     const ink = text.replace(/\bnavy blue\b/g,'navy')
       .replace(paper,' ');
     const choices = new Set(ink.replace(fromColor, '').match(colorsIn) || []);
+    if (!choices.size && /\b(?:dark(?:er)? (?:bold |large |big )?(?:ink|lettering|letters|print|words|text|font|type|headline)|(?:lettering|letters|print|words|text|font|type|headline) dark(?:er)?)\b/.test(ink)) return 'black';
     return choices.size === 1 ? [...choices][0] : '';
   }
 
+  // The story supplies Rose's details for brief requests. Don't silently
+  // replace a different event or an unrelated object with a bake sale.
+  function otherSubject(text) {
+    const request=text.replace(/[-‐‑]/g,' ').replace(/\s+/g,' ').trim();
+    const sale=/\b(?:bake ?sale|bake|bakery|roses?|diner|biscuits?|stall|cookies?|cakes?|cupcakes?|treats?|baking|pies?)\b/;
+    const subject=request.match(/\b(?:poster|sign|flyer|flier|advertisement) (?:for|about|promoting|advertising) ([^,.!?]+)/);
+    if (subject) {
+      const topic=subject[1].split(/ (?:in|at|on|with|using|and|that) /)[0];
+      if (!sale.test(topic) && !/^(?:(?:our|the|my|a) )?(?:time|date|place|details|sale|event|fundraiser|park|(?:mon|tues|wednes|thurs|fri|satur|sun)day|\d{1,2}(?::\d\d)?(?:\s?[ap]m)?|noon|midnight|people|us|me|everyone|her|tomorrow|morning|afternoon)\b/.test(topic)) return true;
+    }
+    // Only check modifiers directly before the noun, not an earlier request
+    // such as “put the time on the poster”.
+    const prefix=request.match(/(?:^|[,.!?] )([a-z ]{1,110}?) (?:poster|sign|flyer|flier)\b/);
+    if (prefix) {
+      const words=prefix[1].split(/\b(?:a|an|the|our|my|this|your|make|design|create|print|draw|write|on|to|for|me|us|that|change|edit|update|use|some|another)\b/).pop().trim();
+      if (words && !sale.test(words) && !/\b(?:sale|park|(?:mon|tues|wednes|thurs|fri|satur|sun)day|noon|midnight|fundraiser)\b/.test(words) &&
+          words.split(' ').some(w=>!Object.hasOwn(colors,w) &&
+            !/^(?:new|nice|nicer|pretty|prettier|happy|cool|cheerful|festive|yummy|tasty|sweet|good|better|clearer|brighter|bolder|fun|lovely|dark|darker|attractive|eye|catching|neat|clean|cleaner|simpler|easier|friendly|fresh|high|contrast|very|really|more|much|bright|bold|beautiful|colorful|colourful|big|large|bigger|larger|clear|cute|small|little|simple|easy|read|readable|and|text|lettering|letters|font|print|words|please|size|keep|enlarge|can|you|i|need|want)$/.test(w))) return true;
+    }
+    const sizeObject=request.match(/\b(?:bigger|larger|smaller|enlarge) (?:the )?([a-z]+)/);
+    return sizeObject && !/\b(?:poster|sign|flyer|flier|letters|words|print|font|title|text|lettering)\b/.test(request)
+      && !/^(?:it|this|that|again|now|too|still|a|and|so|for|to|please|than|on|at|in|with|size|type|headline|date|time|cupcakes?)$/.test(sizeObject[1]);
+  }
   function cupcakeChoice(text) {
     const item = 'cup\\s?cakes?';
     const before = '(?:remove|skip|lose|without|no|minus|drop|omit|delete|dont (?:want|add|include)|get rid of|(?:take|leave) (?:out|off))';
@@ -48,6 +72,7 @@
     const reply = (kind, text) => ({ kind, text, state: previous });
     if (/\b(?:hint|help|example|stuck)\b/.test(text) && !/\bposter\b/.test(text)) return reply('hint', 'Think about what people should notice first. You can try your own words or open an example.');
     const old = previous.poster && {...defaults, ...previous.poster};
+    if (otherSubject(text)) return reply('miss',old ? 'We’re working on Rose’s bake sale. Which part of her sign should change?' : 'Rose needs a bake sale poster for the park. Could you ask for that sign?');
     const p = { ...(old || defaults) };
     const create = /\b(?:poster|flyer|flier|sign)\b/.test(text);
     // Ignore rejected values, but leave later instructions in the same message intact.
@@ -55,7 +80,9 @@
     const namedColor = requestedColor(choices);
     const wantsColor = Boolean(text.match(colorsIn)) || /\bcolou?rs?\b/.test(text);
     if (namedColor) p.color = namedColor;
-    const bigger = /\b(?:(?:easy|easier)[ -]to[ -](?:read|see)|more readable|(?:hard|difficult|impossible) to (?:read|see)|(?:cant|cannot|couldnt|can barely|can hardly|struggling to) (?:read|see)|too small|bigger|larger|large print|(?:big|large|huge|oversized)(?:[ ,&-]+(?:and|very|bold|clear|bright|simple|block|thick|readable|red|blue|green|purple|black|navy|teal|pink|orange|yellow|dark|capital|white)){0,3}[ ,&-]+(?:words|letters|lettering|text|print|font|type|title|headline)|enlarge)\b/.test(choices);
+    if (old && /\b(?:enlarge|bigger|larger) (?:the )?cupcakes?\b/.test(choices))
+      return reply('clarify','I can add or remove cupcakes. Would you like me to make the lettering bigger?');
+    const bigger = /\b(?:(?:easy|easier)[ -]to[ -](?:read|see)|more readable|clearer|(?:hard|difficult|impossible) to (?:read|see)|(?:cant|cannot|couldnt|can barely|can hardly|struggling to) (?:read|see)|too small|bigger|larger|large print|(?:big|large|huge|oversized)(?:[ ,&-]+(?:and|very|bold|clear|bright|simple|block|thick|readable|red|blue|green|purple|black|navy|teal|pink|orange|yellow|dark|capital|white)){0,3}[ ,&-]+(?:words|letters|lettering|text|print|font|type|title|headline)|enlarge)\b/.test(choices);
     const smaller = /\b(?:smaller|shrink|small print)\b/.test(choices);
     if (bigger || smaller) p.size = Math.max(0, Math.min(2, p.size + (bigger ? 1 : -1)));
     const cupcakes = /\bcup\s?cakes?\b/.test(text);
@@ -65,7 +92,7 @@
     const time = readTime(choices, previous.clock);
     if (time.value) p.time = time.value;
 
-    const wantsTime = time.clock || time.invalid || time.period || /\b(?:time|earlier|later|reschedule)\b/.test(text);
+    const wantsTime = time.clock || time.invalid || time.period || /\b(?:time|earlier|later|reschedule)\b/.test(text.replace(/\benlarge (?:the )?time\b/g,""));
     const askTime = !time.value && (wantsTime || previous.ask === 'time');
     const askColor = !namedColor && (wantsColor || previous.ask === 'color');
     const ask = askTime ? 'time' : askColor ? 'color' : '';
@@ -74,6 +101,8 @@
       ? (clock ? 'Did you mean ' + clock + ' AM or ' + clock + ' PM?' : 'What time should the bake sale start?')
       : ask === 'color' ? 'Which color would you like? Try green, blue or purple.' : '';
     const edit = Boolean(namedColor || bigger || smaller || cupcakes || day || time.value);
+    if (old && !edit && !question && /\b(?:better|brighter|fun|good|lovely|nicer|prettier|happy|cool|cheerful|festive|yummy|tasty|sweet)\b/.test(text))
+      return reply('clarify','What would you like me to change on Rose’s poster? I can change the color, lettering or cupcakes.');
     if (!edit && !question && !(create || attached)) return reply('miss', old
       ? 'I can change the lettering, color, cupcakes, day or time. What would you like to change?'
       : 'What would you like to make for Rose’s bake sale? Tap Get a hint if you’re stuck.');

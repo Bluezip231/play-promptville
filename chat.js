@@ -173,7 +173,8 @@
     }
     if (latest && (r.card || r.state.poster)) {
       ending += '<aside class="takeaway"><strong>' + (story === bake ? 'Try changing just one thing' : 'Keep the conversation going') +
-        '</strong><p>' + (story === bake ? 'Tell me what to change and what to keep. Then check your poster.' :
+        '</strong><p>' + (story === bake ? (readablePoster(r)?'The big letters stand out and the time still matches Rose’s note. Try the same trick on a flyer at home.':'Tell me what to change and what to keep. Then check your poster.') :
+        r.ready?'You gave the name, place, day and time. That works for a family reminder too. Check the details before you send it.':
         'If something looks wrong, type a correction below. You can keep the rest of the invitation.') +
         '</p>' + button('reuse','Use this prompt in another AI chat','plain') + '</aside>';
     }
@@ -251,14 +252,13 @@
     const receipt = $('#door-receipt');
     receipt.hidden = !baking || !postedCard();
     if (!receipt.hidden) drawCard(receipt.querySelector('canvas'),postedCard());
-    $('#lesson').textContent = baking ? 'AI practice · Revise a poster' : 'AI practice · Give details';
-    $('#lesson').textContent+=' · '+R.label(c,baking?'bake':'birthday');
+    $('#lesson').textContent = R.label(c,baking?'bake':'birthday');
     $('.welcome').textContent = baking ? 'Ask me for a poster. Then tell me what to change.' : 'Ask me to make an invitation. You can give me the details as we go.';
     if(R.level(c,baking?'bake':'birthday')==='Harder')
       $('.welcome').textContent=baking ? 'Try a new challenge. Ask for a poster, then change two things in one message. Help is still available.' : 'Try a new challenge. Can you give me every party detail in one message? You can still ask for an example.';
     if (baking && R.level(c,'bake')==='Beginner') $('.welcome').textContent='Ask for a bake sale sign. Then check the lettering and time against Rose’s note.';
     box.placeholder = c.turns.length ? 'Reply or ask for a change…' : baking ? 'Ask for a poster…' : 'Ask for an invitation…';
-    $('.intro > .small').textContent = 'Practice chat · Your words stay on this device.';
+    $('.intro > .small').textContent = 'A prompt is your message to AI. Practice with made-up details.';
     feed.setAttribute('aria-label', story.chatLabel);
     document.documentElement.classList.toggle('large', Boolean(db.large));
     $('#size').setAttribute('aria-pressed', String(Boolean(db.large)));
@@ -487,9 +487,9 @@
       '<h3>Common mix-ups</h3><p>Each draft counts, so a repeated mistake can appear more than once.</p>'+
       ['Different birthday name','Different party day','Different party time','Different party place','Request not understood','Poster already looked that way'].map((k,i)=>bar(k,a[30+i],Math.max(...a.slice(30)),false)).join('')+
       '<h3>Which hints helped?</h3><p>How often did the next attempt move forward? A small sample can be misleading.</p>'+
-      L.stages.map((k,i)=>{const [n,w,m,v]=a.slice(6+i*5);return '<details><summary>'+k+' · '+(n+m)+(n+m===1?' attempt':' attempts')+'</summary>'+bar('Hint A',w,n)+bar('Hint B',v,m)+'<p>Next type to try here: '+(L.choose(a,i)?'a sentence starter':'a clue')+'</p></details>';}).join('')+
+      L.stages.map((k,i)=>{const [n,w,m,v]=a.slice(6+i*5);return '<details><summary>'+k+' · '+(n+m)+(n+m===1?' attempt':' attempts')+'</summary>'+bar('Clue',w,n)+bar('Sentence starter',v,m)+'<p>Next type to try here: '+(L.choose(a,i)?'a sentence starter':'a clue')+'</p></details>';}).join('')+
       '<h3>Player ratings</h3>'+ratings.map((k,i)=>bar(k,a[2+i],a[2]+a[3]+a[4],false)).join('')+
-      '<details><summary>How the game learns</summary><p>For the first name reminder or after two misses on the same part, the character offers a clue (A) or a sentence starter (B). Older saves can include earlier versions of these hints. It favors whichever more often leads to progress, but still tests the less familiar one. This is a two-choice bandit using UCB1.</p><p>Progress means starting the invitation conversation, adding correct details, matching the invitation, or making a poster or moving closer to large print and the correct schedule. When you move forward, the extra help fades. If you get stuck they return. You can always ask for help.</p><p>Ratings tell us how it felt. Only next-attempt results teach the hint picker. These charts cannot prove someone learned the skill. Try a fresh task without help to check.</p></details>'+
+      '<details><summary>How the game learns</summary><p>For the first name reminder or after two misses on the same part, the character offers a clue or a sentence starter. Older saves can include earlier versions of these hints. It favors whichever more often leads to progress, but still tests the less familiar one. This is a two-choice bandit using UCB1.</p><p>Progress means starting the invitation conversation, adding correct details, matching the invitation, or making a poster or moving closer to large print and the correct schedule. When you move forward, the extra help fades. If you get stuck they return. You can always ask for help.</p><p>Ratings tell us how it felt. Only next-attempt results teach the hint picker. These charts cannot prove someone learned the skill. Try a fresh task without help to check.</p></details>'+
       (snapshot?button('stats','See my own dashboard'):button('share-stats','Share my results')+' '+button('snapshot','Share dashboard snapshot','plain')+' '+(pool.length?button('forget-pool','Manage imported reports','plain'):''))+'</section>');
   }
   function shareStats(){
@@ -716,6 +716,16 @@
   }
   const neighbors={invite:'Biscuit',poster:'Rose',pizza:'Mia',picnic:'Mia'};
   Storybook.memories=storyMemories;
+  Storybook.reaction=id=>{
+    if(id==='birthdayEnd')return db.hungAfterMidnight
+      ? 'That little PM you fixed saved the party. Biscuit can sleep in!'
+      : 'You included 3 PM and the diner. Look who found us right on time!';
+    if(id==='posterEnd'){
+      const p=db.finishedPoster;
+      if(p && Object.hasOwn(bake.colors,p.color))return 'I can read those big '+p.color+' letters from here! '+(p.cupcakes?'Biscuit spotted the cupcakes too.':'Saturday at 10 AM. That matches my note!');
+    }
+    return window.PVPizzaView.reaction(id);
+  };
   function showFinale(){
     if(!Object.values(storyMemories()).every(Boolean))return showTown();
     if (!db.sawTownEnding) { db.sawTownEnding=true; save(); }
@@ -1021,7 +1031,7 @@
         return;
       }
       case 'practice':
-        Storybook.pause();Practice.open(b.closest('.theatre')?.dataset.scene);musicLabels();return;
+        Storybook.pause();Practice.open(b.closest('.theatre')?.dataset.scene,closePanel);musicLabels();return;
       case 'reuse': return reusePrompt(c.turns.at(-1).result);
       case 'copy-full': return copy($('#reuse-text').value);
       case 'town-ending': return showFinale();

@@ -14,7 +14,7 @@
         const r=data.round;
         if (r.phase==='picnic' && r.lastPrompt && !r.hint && r.drawing===undefined) {
           const result=F.picnicResponse(r.lastPrompt);
-          Object.assign(r,{reply:result.reply, feedback:result.feedback, drawing:!!result.drawing});
+          Object.assign(r,{reply:result.reply, feedback:result.feedback, drawing:!!result.drawing, cups:!!result.cups});
         }
       }
     } catch { /* Play in memory when storage is unavailable. */ }
@@ -113,6 +113,7 @@
     observer.disconnect();
     const r=data.round, q=F.questions[r.index], lesson=r.phase==='lesson', done=r.phase==='done';
     const picnic=r.phase==='picnic', practice=r.phase==='practice';
+    const counting=practice && r.checkCount;
     const showingHint = r.hint && r.reply===(picnic?F.picnicHints:F.hints(q))[r.hint.arm];
     $('#pizza-note').textContent=picnic?'I set two plates on one side of my blanket and two on the other. Each plate needs a cup. I want to do the counting myself!':lesson?F.original:'Which is the larger share of a same-size pizza?';
     $('#pizza-who').textContent=picnic?'Mia asks':lesson?'Your grandkid asks':'Your turn';
@@ -121,7 +122,13 @@
       ? (r.pieces ? (r.pair.length===1 ? 'Look at the shaded part. Next, try comparing two shares.' : !r.cut && r.pair[0][1]!==r.pair[1][1] ? 'These slices are different sizes. Compare the shaded areas. Then tap Next to try one yourself.' : 'Count the shaded slices of the same size. Then tap Next to try one yourself.') : 'Ask Haven to draw two pizza shares. Use different fractions so your grandkid can solve the homework.')
       : 'Count the colored slices. Which share is larger?';
     if(picnic) $('#pizza-directions').textContent=R.level(r,'picnic')==='Harder'?
-      'Write a request that lets Mia work out the answer herself.':'Ask Haven for a clue or a drawing to help Mia count the cups.';
+      'Write a request that lets Mia work out the answer herself.':'Type a prompt for Haven. Ask for a clue or a drawing so Mia can count.';
+    if(counting){
+      $('#pizza-title').textContent='Check your pick';
+      $('#pizza-note').textContent='How many colored slices are on the '+q.answer+' pizza?';
+      $('#pizza-who').textContent='Mia asks';
+      $('#pizza-directions').textContent='Type the number of colored slices on the '+q.answer+' plate.';
+    }
     $('#pizza-level').textContent=R.label(r,picnic?'picnic':'pizza');
     $('#pizza-directions').hidden=done || (practice && showingHint) || (picnic && !!r.feedback);
     board.replaceChildren();
@@ -133,7 +140,17 @@
       const cuts = q.cuts || (q.example==='eight' ? 8 : 10);
       for(const choice of q.choices) {
         const [n,d]=choice.split('/').map(Number);
-        board.append(plate(n,d,cuts));
+        const figure=plate(n,d,cuts);
+        if (counting && choice===q.answer) {
+          figure.classList.add('count-this');
+          // Provide the same countable sequence to nonvisual players.
+          figure.setAttribute('aria-label',choice+' pizza, '+cuts+' equal slices. Count the colored slices.');
+          const slices=document.createElement('span');
+          slices.className='count-by-ear';
+          slices.textContent=Array.from({length:cuts},(_,i)=>i<n*cuts/d?'colored':'plain').join(', ')+'.';
+          figure.append(slices);
+        }
+        board.append(figure);
       }
     }
     const ending=done?'pizzaEnd':picnic&&r.picnicComplete?'picnicEnd':'';
@@ -142,8 +159,8 @@
     if(ending)Storybook.line(family.firstElementChild);
     board.hidden=done||picnic;
     board.classList.toggle('single',board.childElementCount===1);
-    const picks=$('#pizza-picks');picks.replaceChildren();picks.hidden=!practice;
-    if(practice) for(const choice of q.choices){
+    const picks=$('#pizza-picks');picks.replaceChildren();picks.hidden=!practice||!!counting;
+    if(practice&&!counting) for(const choice of q.choices){
       const b=document.createElement('button');b.type='button';b.className='plain';b.textContent=choice;b.onclick=()=>send(choice);picks.append(b);
     }
     $('#pizza-next').hidden=!lesson || !r.pieces;
@@ -155,19 +172,25 @@
     $('#picnic-start').hidden=!done && !(picnic && r.picnicComplete);
     $('#picnic-start').textContent=done?'Help Mia pack a picnic':'Try the picnic again';
     $('#picnic-revise').hidden=!picnic || !r.lastPrompt;
-    $('#pizza-replay').hidden=!done && !picnic;
-    $('#pizza-replay').textContent=picnic?'Play pizza again':'Play again';
+    $('#pizza-replay').hidden=!done && !(picnic && r.picnicComplete);
+    $('.pizza-actions [data-action="confusion"]').hidden=!(r.lastPrompt || r.reply || practice);
+    $('#pizza-replay').textContent=picnic?(data.counts.some(Boolean)?'Play pizza again':'Try pizza fractions'):'Play again';
     $('#pizza-progress').hidden=!done && !(picnic && r.picnicComplete);
     $('#pizza-form').hidden=done;
     $('#pizza-example').hidden=!!r.draft?.trim()||(picnic?!!r.lastPrompt:!lesson||!!r.pieces);
     $('#pizza-example').textContent=picnic?'Show an example request':'Fill in “Show me with pizza”';
-    field.setAttribute('aria-label',picnic?'Your prompt for Practice Haven':'Message about pizza');
-    field.placeholder=picnic?'Ask Haven…':lesson?'Ask about pizza…':'Your pick…';
+    field.inputMode=counting?'numeric':'text';
+    field.setAttribute('aria-label',counting?'Number of colored slices':picnic?'Your prompt for Practice Haven':'Message about pizza');
+    field.placeholder=counting?'Number of slices…':picnic?'Ask Haven…':lesson?'Ask about pizza…':'Your pick…';
     field.value=r.draft;
     $('#pizza-send').disabled=!field.value.trim();
-    $('#picnic-blanket').hidden=!(picnic && r.drawing);
+    const blanket=$('#picnic-blanket');
+    blanket.hidden=!(picnic && r.drawing);
+    blanket.classList.toggle('with-cups',!!r.cups);
+    blanket.setAttribute('aria-label','Picnic blanket with two plates along the top and two along the opposite edge.'+
+      (r.cups?' Each plate has a cup beside it.':''));
     const coach = $('#pizza-coach');
-    coach.innerHTML = showingHint ? '' : G.markup(picnic ? 'picnic' : 'pizza', r.stuck);
+    coach.innerHTML = showingHint || counting ? '' : G.markup(picnic ? 'picnic' : 'pizza', r.stuck);
     reply.textContent=r.reply;
     message.hidden=!r.reply;
     if(showingHint && !r.hint.seen) observer.observe(reply);
@@ -179,7 +202,7 @@
     } else if(scroll) section.scrollTop=0;
   }
   function send(words){
-    if(!words.trim())return;
+    if(!words.trim() || data.round.phase==='done')return;
     const wasComplete=data.round.picnicComplete;
     const round = data.round;
     const fields = round.phase === 'picnic' ? chatFields : ['draft','reply'];
@@ -211,6 +234,7 @@
   field.onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing && e.keyCode!==229){e.preventDefault();send(field.value);}};
   $('#pizza-example').onclick=()=>{if(!field.value.trim()){R.help(data.round);if(data.round.phase==='picnic') data.round.helped=true;field.value=data.round.phase==='picnic'?'Give Mia one clue without telling her how many cups to pack.':'Show me with pizza.';field.oninput();}field.focus();};
   $('#pizza-next').onclick=()=>{
+    if(data.round.phase!=='lesson'||!data.round.pieces)return;
     choosePair();
     delete data.round.stuck;
     H.edit(data.round, ['draft','reply'], () => Object.assign(data.round,{phase:'practice',draft:'',reply:'',hint:null,helped:false}));save();render(true);
@@ -248,6 +272,20 @@
     open(){const picnic=location.hash==='#picnic';select(picnic);enterRound();save();root.hidden=false;render();route(picnic);},
     close(){observer.disconnect();root.hidden=true;},
     reset(){data=F.initial();save();},
+    reaction(id){
+      if(id==='pizzaEnd' && data.round.phase==='done'){
+        const q=F.questions[data.round.index], cuts=q.cuts || (q.example==='eight'?8:10);
+        const [a,b]=q.answer.split('/').map(Number);
+        return 'I counted '+a*cuts/b+' colored slices too! Cutting both pizzas the same way made '+q.answer+' easier to see.';
+      }
+      if(id==='picnicEnd')return ({
+        pairs:'I put a cup by each plate, just like you showed me. Nobody’s left out!',
+        song:'I sang your counting song all the way to the picnic. Grandma’s singing it now!',
+        picture:'I pointed to each plate in your picture. Look, Grandma, one cup for everyone!',
+        question:'Your question got me thinking. I checked both sides all by myself!',
+        clue:'Your hint got me started. I got to figure out the rest myself!'
+      })[data.picnicClue];
+    },
     memories(){
       const rounds=[data.round,data.otherRound].filter(Boolean);
       const solved=rounds.find(r=>r.phase==='done');

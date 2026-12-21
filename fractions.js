@@ -77,6 +77,19 @@
     r.drawIssue = '';
     const compare=/\b(answer|solve|which is (?:bigger|more|larger|greater)|which (?:one|share) is (?:bigger|larger|more|greater))\b/.test(s);
     const homework=fractions.map(([n,d])=>n+'/'+d).map(f=>f==='3/4'||f==='2/3');
+    // Keep a follow-up about the current pair attached to the same picture.
+    if (r.pieces && r.pair.length===2 && /^(?:why is (?:it|that|the (?:first|second|left|right)(?: one)?)|which (?:one )?is) (?:bigger|larger|smaller|more|greater)[.!? ]*$/.test(normalize(raw).trim())) {
+      const [[a,b],[c,d]]=r.pair;
+      const result=a*d===b*c?'Both cover the same amount.':(a*d>b*c?'The first':'The second')+' covers more.';
+      return 'Look at the colored area on each same-size pizza. The first shows '+a+'/'+b+' and the second shows '+c+'/'+d+'. '+result;
+    }
+    // Generic questions should not unlock practice in a new lesson.
+    const relevant=/\b(?:pizzas?|fractions?|pieces?|slices?|shares?|halves|thirds|quarters|fourths|denominator|numerator)\b/.test(s);
+    if (!fractions.length && !requested && !relevant &&
+        !(r.pieces && /^(?:please )?(?:why(?: is (?:it|that) (?:bigger|smaller|larger))?|how|which (?:one )?is (?:bigger|larger|more)|explain(?: that| it)?|(?:cut|compare|halve) (?:it|them|both)(?: again)?|cut again|(?:make (?:them|it) )?(?:smaller|thinner))[.!? ]*$/.test(s.trim()))) {
+      r.drawIssue='draw';
+      return 'Mia wants to see how fractions work. Ask for a pizza picture and name a share, like half.';
+    }
     if ((!fractions.length && compare) || homework.some(Boolean)) {
       r.pair=[[1,2],[1,3]]; r.pieces=1; r.cut=0;
       const why=homework.length===2
@@ -105,7 +118,7 @@
       r.cut=requested; r.pieces=1;
       return explainCut(r);
     }
-    if (/\b(smaller|thinner|more slices|more pieces|cut again|halve|same size slices|common denominator|equal sized)\b/.test(s)) {
+    if (/\b(smaller|thinner|more slices|more pieces|cut (?:(?:it|them|both) )?again|halve|same size slices|common denominator|equal sized)\b/.test(s)) {
       const last = Math.max(...r.pair.map(p=>p[1]));
       const next = r.cut ? Math.min(24,r.cut*2) : Array.from({length:24},(_,i)=>i+1).find(n=>n>last && r.pair.every(p=>n%p[1]===0)) || Math.min(24,last*2);
       r.cut=next;r.pieces=1;
@@ -136,7 +149,7 @@
     delete data.round.stuck;
     delete data.round.roundId; delete data.round.pairChosen;
     Object.assign(data.round, {phase:'picnic', draft:'', reply:'', feedback:'', lastPrompt:'',
-      hint:null, helped:false, picnicComplete:false, drawing:false});
+      hint:null, helped:false, picnicComplete:false, drawing:false, cups:false});
   }
   const clarifyPicnic = {
     reply:'Would you like a guiding question, a picture of the plates, or another kind of clue?',
@@ -163,8 +176,11 @@
     feedback:''
   };
   function picnicResponse(raw) {
+    const addressed=/^\s*(?:(?:hey|hi)\s+)?mia[,! ]/i.test(raw);
     const words=raw.toLowerCase().replace(/[’'‘]/g,'').replace(/[-‐‑]/g,' ')
       .replace(/\b(?:hnit|hitn)\b/g,'hint')
+      .replace(/\b(?:what if (?:she|mia) counted|(?:can|could|would) you count) (?:the )?plates\b/g,'help mia count the plates')
+      .replace(/\bremind (?:her|mia) to check both sides\b/g,'guide mia to check both sides')
       .replace(/\b(match|pair)(ing)? (?:the )?(plates|cups) and (?:the )?(cups|plates)\b/g,'$1$2 $3 with $4')
       .replace(/^(?:(?:hey|hi) )?(?:practice )?haven[ ,!]+/,'')
       .replace(/^(?:(?:hey|hi) )?mia[,!]\s*/,'')
@@ -172,6 +188,9 @@
       .replace(/\b(?:give|show|tell) (?:mia|her) (?:just|only) (?:a|the|one) (?:first )?step\b/g,'give her the first step')
       .replace(/\b(?:i (?:really )?(?:dont|do not) (?:want|need)|there(?:s| is) no need (?:for|to))\b/g,'no')
       .replace(/\b(?:i (?:only |just )?want|id (?:just )?(?:like|prefer)|please)\b/g,' ')
+      // “Stop before the total” withholds it. A later request to reveal it
+      // still gets checked in its own clause.
+      .replace(/\bstop (?:just )?before (?:you )?(?:(?:giv(?:e|ing)|tell(?:ing)?|say(?:ing)?|show(?:ing)?|reveal(?:ing)?) (?:her |mia )?)?(?:the )?(?:final )?(answer|total|number|solution)\b/g,'without the $1')
       .replace(/\bdo not\b/g,'dont').replace(/\b(?:rather than|instead of)\b/g,' without ')
       .replace(/\b(?:not only|not just)\b/g,' ')
       .replace(/\b(picture|drawing|sketch|diagram|answer|total)\s+(?=(?:ask|give|draw|show|tell|guide|help)\b)/g,'$1, ').replace(/\s+/g,' ').trim();
@@ -181,6 +200,12 @@
     const commandAhead='(?=(?:just |only )?(?:ask|draw|sketch|give|tell|show|use|guide|help|no|dont|make)\\b)';
     const correction=new RegExp('\\b(?:actually|instead|no[,!.])\\s*[, ]*'+commandAhead+'|\\b(?:i mean|scratch that|on second thought|no wait|correction)\\b');
     const request=corrected.split(correction).pop();
+    // Keep short requests like “a hint” or “draw a picture”. When the player
+    // specifies the subject, check it before treating a format word as a clue.
+    const target=/\b(?:about (?:it|this|that|where to start)|the problem|first step|draw (?:a |one )?clue|cups?|plates?|picnic|count(?:s|ed|ing)?|pairing|matching|each side|blanket|one to one)\b/.test(request);
+    const differentSubject=/\b(?:pair of|(?:hint|clue|question|song|picture|rhyme|story) (?:about|of|on)|(?:draw|sketch|illustrate|paint) (?:me |her |mia )?(?!(?:(?:a|an|the|some|two|one|both|each|my|her|your|little|small|simple|quick|big|pretend|empty|red|blue|four|4) )*(?:picture|diagram|dots?|circles?|sketch|something|it|them|this|that|how)\b)[a-z]+|step (?:on|over|into)|(?:buy|order|wear) a pair)\b/.test(request);
+    if (!target && differentSubject && !answerTerms.test(request)) return clarifyPicnic;
+    if (/\bstep (?:on|over|into) (?:the |a )?blanket\b/.test(request)) return clarifyPicnic;
     const clauses=request.split(/[.!?;,&\n]+|\b(?:and|but|then|before|after|while|finally|just|only)\b|(?=\b(?:without|dont|do not|never|avoid|skip|no|not|except)\b)|\b(?:followed by|follow it up with|as well as)\b/)
       .map(clause=>clause.trim()).filter(clause=>clause && !/^[\]})]+$/.test(clause));
     const wanted=new Set(), excluded=new Set();
@@ -195,11 +220,12 @@
       // request to reveal the answer is still checked separately.
       const learnerGoal=/\b(?:(?:mia|she) (?:(?:can|could|will|should|gets to|has to) )?|(?:let|have|help|ask|guide|encourage) (?:mia|her) (?:to )?)(?:counts?|finds?|works? out|figures? out|decides?|determines?|calculates?) (?:how many(?: cups)?|the total|the answer|the number of cups)\b/g;
       const independent=clause.search(learnerGoal)>=0 || learningHow || /\b(?:herself|on her own|independently|(?:have|let) (?:mia|her) (?:count|think|solve|try|work|figure|answer)|(?:help|guide|ask|tell|encourage|let) (?:mia|her) (?:to )?(?:understand|find|count|solve|figure|work))\b/.test(clause);
-      const askSolver=/\bask(?:ing)? (?:mia|her) (?:how many|what (?:she thinks|the (?:answer|total) is))\b/.test(clause);
+      const directedCount=addressed && target && /^(?:how many (?:cups|plates) (?:did|do|can|would) you (?:use|need|count|see|pack)|count (?:the )?(?:plates|cups)(?: one by one)?)$/.test(clause);
+      const askSolver=directedCount || /\bask(?:ing)? (?:mia|her) (?:how many|what (?:she thinks|the (?:answer|total) is))\b/.test(clause);
       const withholding=/\b(?:withhold|hide|leave out|keep .* (?:secret|to yourself|a surprise)|leave .* to (?:mia|her))\b/.test(clause);
       const explicitTotal=/\b(?:four|4)\b/.test(clause);
       // Remove a learning goal's object, leaving any separate demand to supply it visible.
-      const actions=clause
+      const actions=(directedCount?'think':clause)
         .replace(learnerGoal,'think')
         .replace(/\b(?:how (?:she can|mia can|to) (?:find|calculate|work out|figure out|determine)|(?:figure out|work out|find|discover) (?=[^,.]*\b(?:herself|on her own))|ask(?:ing)? (?:mia|her) (?:to (?:find|calculate)|what (?:she thinks )?))\s*(?:the |her )?(?:answers?|totals?|number of cups|how many(?: cups)?)/g,'think')
         .replace(/\bask(?:ing)? (?:mia|her) how many(?: cups)?/g,'ask mia')
@@ -243,9 +269,14 @@
         !/\b(?:count(?:s|ing|ed)?|match(?:es|ing|ed)?|pair(?:s|ing|ed)?|one (?:cup )?(?:per|for each|by each))\b/.test(request))
       return {reply:songPrompt,feedback:''};
     const drawing=wanted.has('draw');
+    const cups=drawing && !song &&
+      /\b(?:draw|sketch|illustrate|picture of) (?:me |mia |her )?(?:one |a )?cup (?:by|beside|next to|with|for|on) (?:each|every) plate\b/.test(request) &&
+      !/\b(?:dont|never|without|no|let mia|let her|can mia|can she|mia can|she can) (?:draw(?:ing)?|sketch(?:ing)?|illustrate|cups?)\b/.test(request);
     let reply;
     if (song) {
       reply='Mia, tap each plate and sing along. “Tap each plate and count along. One cup each, that’s our song! Check both sides before you’re done. Has every plate got one?”';
+    } else if (cups) {
+      reply='Mia, I drew one cup beside each plate. Touch each cup once as you count. Remember the other side of the blanket!';
     } else if (drawing) {
       reply=/\b(?:point|touch|tap)\b/.test(request) ? 'Mia, point to each plate in the picture. Count one cup for each plate. Remember to check both sides!' : excluded.has('question')
         ? 'Mia, use the picture to imagine placing a cup beside each plate. Try one side, then the opposite side.'
@@ -261,7 +292,8 @@
     }
     const clue = song ? 'song' : drawing ? 'picture' : wanted.has('question') ? 'question' :
       wanted.has('steps') || wanted.has('pair') ? 'pairs' : 'clue';
-    return {reply, drawing, clue, feedback:'She still gets to find the total. Picnic challenge complete!', success:true};
+    const why={song:'Your song gives Mia a rhythm to count to.', picture:'Your picture lets Mia see what to count.',question:'Your question gives Mia a turn to think.',pairs:'One cup per plate gives Mia a way to check her work.',clue:'You asked for a clue so Mia can do the counting.'};
+    return {reply, drawing, cups, clue, feedback:why[clue]+' Picnic challenge complete!', success:true};
   }
   function scoreHint(outcomes,r,progress) {
     globalThis.PVShare?.send(r.phase==='picnic'?7:6,'turn',progress?2:0,r.hint?.seen?r.hint.arm:-1);
@@ -272,10 +304,28 @@
     }
     r.hint=null;
   }
+  function sliceCount(q) {
+    const [n,d]=q.answer.split('/').map(Number);
+    const cuts=q.cuts || (q.example==='eight'?8:10);
+    return n*cuts/d;
+  }
+  function countReply(raw) {
+    const value=raw.trim().toLowerCase().replace(/[.!?]+$/,'')
+      .replace(/^(?:there are |i (?:count|see|counted) |its |it’s |it's |i think )/,'')
+      .replace(/ (?:colored |shaded )?(?:slices?|pieces?)(?: (?:are |is )?(?:colored|shaded))?$/,'');
+    if (/^\d{1,2}$/.test(value)) return Number(value);
+    const numbers={...sizes,thirteen:13,fourteen:14,fifteen:15};
+    return Object.hasOwn(numbers,value)?numbers[value]:null;
+  }
   function askHint(data) {
     const r=data.round;
     const picnic=r.phase==='picnic';
     if (!picnic && r.phase!=='practice') return;
+    if (r.checkCount && !picnic) {
+      r.helped=true;
+      r.reply='Look at the '+questions[r.index].answer+' pizza. Start at the top and count each colored slice clockwise. Skip the plain slices.';
+      return;
+    }
     if (!r.hint) r.hint={arm:window.PVLearn.chooseHint(picnic?data.picnicOutcomes:data.outcomes,picnic?7:6),seen:false};
     r.reply=(picnic?picnicHints:hints(questions[r.index]))[r.hint.arm];
     if(picnic) {r.feedback=''; r.drawing=false;}
@@ -287,7 +337,7 @@
         !/\b(instead|forget|stop|no song|draw|picture|skip)\b/i.test(raw);
       const result=picnicResponse(continueSong?'Counting song: '+raw:raw);
       scoreHint(data.picnicOutcomes,r,result.success);
-      Object.assign(r,{reply:result.reply, feedback:result.feedback, drawing:!!result.drawing, lastPrompt:raw});
+      Object.assign(r,{reply:result.reply, feedback:result.feedback, drawing:!!result.drawing, cups:!!result.cups, lastPrompt:raw});
       if(result.success) data.picnicClue=result.clue;
       if(result.success && !r.picnicComplete) {
         data.picnicCounts[r.helped?0:1]++;
@@ -306,14 +356,32 @@
       return r.drawIssue || null;
     }
     if (r.phase!=='practice') return;
+    if (r.checkCount) {
+      const count=countReply(raw);
+      if (count!==sliceCount(q)) {
+        if (/\b(?:hint|help|show|stuck|unsure|not sure|don.?t know)\b/i.test(raw)) {askHint(data);return;}
+        r.reply=r.stuck?.part==='compare' && r.stuck.count>0 ?
+          'Try covering the plain slices with your hand. Point to each colored slice on the '+q.answer+' pizza and count aloud. Type just that number.' :
+          'Count only the colored slices on the '+q.answer+' pizza, starting at the top. Type one number.';
+        return 'compare';
+      }
+      r.checkCount=false;
+      return completePizza(data,r,q);
+    }
     const pick=chosen(raw,q.choices), right=pick===q.answer;
     if (!pick && !q.choices.some(c=>normalize(raw).includes(c)) && /\b(hint|help|stuck|show|explain|unsure|don.t know)\b/i.test(raw)) {askHint(data);return;}
-    if (!pick) { globalThis.PVShare?.send(6,'turn',0);r.reply='Which fraction do you choose? Type one fraction, such as the one printed on either card.'; return 'pick'; }
+    if (!pick) { globalThis.PVShare?.send(6,'turn',0);r.reply='Which fraction do you choose? Each pizza has '+q.example+' equal slices. Count the colored slices on each plate, then tap the fraction with more color.'; return 'pick'; }
     scoreHint(data.outcomes,r,right);
     if (!right) {
       r.reply='Give it another try. Both pizzas are cut into '+q.example+' equal slices. Count the colored slices on each pizza. Which has more?';
       return 'compare';
     }
+    // A lucky tap alone never completes the lesson.
+    r.checkCount=true;
+    r.reply='Good pick! How many colored slices are on the '+q.answer+' pizza?';
+    return null;
+  }
+  function completePizza(data,r,q) {
     data.solvedShare=q.answer;
     r.phase='done'; data.counts[r.helped?0:1]++;
     const cuts=q.cuts || (q.example==='eight'?8:10);
@@ -321,7 +389,7 @@
       const [n,d]=choice.split('/').map(Number);
       return n*cuts/d;
     });
-    r.reply='You got it! '+q.answer+' is the larger share. With '+cuts+' equal slices per pizza, '+q.choices[0]+' covers '+counts[0]+' slices and '+q.choices[1]+' covers '+counts[1]+' slices.';
+    r.reply='You got it! '+q.answer+' is the larger share. With '+cuts+' equal slices per pizza, '+q.choices[0]+' covers '+counts[0]+' slices and '+q.choices[1]+' covers '+counts[1]+' slices. Ask for a drawing with equal parts when you share a snack together.';
     return null;
   }
   window.PVPizza={initial,newRound,questions,original,hints,picnicHints,picnicResponse,startPicnic,askHint,submit};

@@ -307,6 +307,19 @@ footer [data-action="attach"] { font-weight: 700 }
   width:39px; aspect-ratio:1; border-radius:50%; border:4px double #47716a;
   background:#fff9e6; box-shadow:1px 2px 0 #745547;
 }
+#picnic-blanket.with-cups span { position:relative; margin-right:28px }
+#picnic-blanket.with-cups span::before, #picnic-blanket.with-cups span::after {
+  content:''; position:absolute; display:block;
+}
+#picnic-blanket.with-cups span::before {
+  left:40px; top:6px; width:17px; height:19px; border-radius:3px 3px 7px 7px;
+  border:2px solid #094e49; background:linear-gradient(#fff9e6 2px,#218175 2px);
+  box-shadow:1px 2px #745547;
+}
+#picnic-blanket.with-cups span::after {
+  left:57px; top:9px; width:8px; height:11px; border:3px solid #094e49;
+  border-left:0; border-radius:0 8px 8px 0;
+}
 #pizza-message { margin-top:12px }
 #pizza-message .speaker img { width:40px;height:40px }
 #pizza-message p { margin:6px 0 10px }
@@ -696,4 +709,28 @@ dialog {overscroll-behavior:contain;scroll-padding-top:78px}
  .scene-finale .stage{max-height:19dvh}
  .scene-finale .line{padding:10px 12px;margin-bottom:6px}
  .scene-finale .responses{margin-top:8px}
+}
+
+.count-by-ear {position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+/* Keep the task and reply in the first phone viewport. */
+.first-clue {margin:10px 0;padding:10px 14px;border-left:4px solid #d5973c;background:#fff2d8;border-radius:4px 14px 14px 4px;color:#57371b}
+#pizza-board .count-this {border-radius:16px;box-shadow:inset 0 0 0 3px var(--teal);background:#e7f4eb}
+#pizza-board .count-this figcaption {color:var(--teal);padding-bottom:6px}
+#pizza-form:has([inputmode=numeric]) .composer {border-color:var(--teal)}
+@media(max-width:680px) {
+ .game:not(.welcoming) .topbar {padding:2px 5px;gap:2px}
+ .game:not(.welcoming) .topbar .movie-link span {display:none}
+ .game:not(.welcoming) .topbar button {font-size:.85rem}
+ #feed .intro .diner {max-height:clamp(72px,15dvh,120px);object-fit:cover}
+ #lesson,#pizza-level {font-size:.84rem;font-weight:600;margin:6px 0;color:#41645c}
+ #feed .intro h1,#pizza-title {font-size:1.6rem;margin:6px 0}
+ #feed .intro .note,#pizza-scroll .note {padding:10px 14px}
+ #pizza-table #pizza-directions {margin:10px 0}
+ #pizza-scroll .pizza-actions {align-items:center;margin-top:8px;gap:6px}
+ #pizza-scroll .pizza-actions .link {font-size:.9rem}
+ #pizza-scroll .pizza-actions [data-action=confusion] {font-weight:500}
+ #cover .story-copy {padding-top:12px}
+ #cover .story-copy p {margin:8px 0 12px}
+ #cover .story-copy .sound-tip {margin:4px 0 0}
+ .practice .compare>div button {justify-content:flex-start;text-align:left;padding:12px 14px}
 }

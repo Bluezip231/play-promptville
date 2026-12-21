@@ -76,7 +76,8 @@
   };
   function markup(game, stuck, arm=0) {
     const entry = parts[game]?.[stuck?.part];
-    if (!entry || stuck.count < 2) return '';
+    if (!entry) return '';
+    if (stuck.count===1) return '<p class="first-clue"><strong>'+ (game==='pizza'||game==='picnic'?'Mia':'Rose') +' · </strong>'+entry[1]+'</p>';
     const who = game === 'pizza' || game === 'picnic' ? 'Mia' : 'Rose';
     const clue = arm === 1 && starters[game]?.[stuck.part] || entry[1];
     return '<aside class="takeaway part-help"><strong>' + who + '</strong><p>' + clue +

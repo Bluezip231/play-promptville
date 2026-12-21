@@ -83,8 +83,10 @@ window.Storybook=(()=>{
       const line=greetings[id]?.find(([previous])=>memory[previous]);
       return line ? [[scripts[id][0][0],line[1]],...scripts[id].slice(1)] : scripts[id];
     }
+    const reaction=Storybook.reaction?.(id);
+    const lines=reaction ? [[scripts[id][0][0],reaction],...scripts[id].slice(1)] : scripts[id];
     if(id==='pizzaEnd' && memory.picnic){
-      return [scripts[id][0],['Rose','You counted the picnic cups and now you’re teaching me fractions. My little chef needs a bigger apron!'],[speakers[story],memory[story]]];
+      return [lines[0],['Rose','You counted the picnic cups and now you’re teaching me fractions. My little chef needs a bigger apron!'],[speakers[story],memory[story]]];
     }
     if (id==='finale') return [
       ['Rose','Pull up a chair, neighbor. We saved you the seat under the diner awning.'],
@@ -92,7 +94,7 @@ window.Storybook=(()=>{
       ['Biscuit','One last question. Are pajamas allowed this time?'],
       ['Rose','Absolutely, Biscuit. But take the syrup out of your slipper first.']
     ];
-    return memory[story] ? [...scripts[id],[speakers[story],memory[story]]] : scripts[id];
+    return memory[story] ? [...lines,[speakers[story],memory[story]]] : lines;
   }
   function actor(name){
     const rose=name==='Rose', chick=name==='Mia';

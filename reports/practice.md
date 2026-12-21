@@ -1,18 +1,18 @@
 # Promptville · Practice report
 
-In each new test session, Haven plays each story twice in separate phone-sized browsers at the same difficulty. One AI player tries to solve it right away. The other starts with a planned mistake, then uses the feedback. These tests skip the opening movie. Each visit counts once, even when the same tester plays again.
+In each new test session, Haven plays each story twice in separate phone-sized browsers at the same difficulty. One AI player tries to solve it right away. The other starts with a planned mistake, then uses the feedback. These eight visits skip the opening movie. Haven checks the conversations, unrelated requests and shortcuts separately. Each visit counts once, even when the same tester plays again.
 
-A first try counts when the game scores a move. Drawing pizza is practice. Scoring starts with a comparison or choice. These results describe fictional play and cannot measure what a person learned.
+A first try counts when the game scores a move. Drawing pizza is practice. Scoring starts with a comparison or choice. New pizza rounds also require a slice count. Older rounds ended after the comparison. These results describe fictional play and cannot measure what a person learned.
 
 ## Ordinary first tries
 
 | Story | Difficulty | Finished | First scored try moved forward |
 | --- | --- | --- | --- |
-| Biscuit’s birthday | Harder | 1/1 (100%) | 1/1 (100%) |
-| Rose’s bake sale | Beginner | 1/1 (100%) | 1/1 (100%) |
-| Pizza fractions | Harder | 1/1 (100%) | 1/1 (100%) |
-| Mia’s picnic | Beginner | 1/1 (100%) | 1/1 (100%) |
-| Total | Across levels | 4/4 (100%) | 4/4 (100%) |
+| Biscuit’s birthday | Harder | 2/2 (100%) | 2/2 (100%) |
+| Rose’s bake sale | Beginner | 2/2 (100%) | 2/2 (100%) |
+| Pizza fractions | Harder | 2/2 (100%) | 2/2 (100%) |
+| Mia’s picnic | Beginner | 2/2 (100%) | 2/2 (100%) |
+| Total | Across levels | 8/8 (100%) | 8/8 (100%) |
 
 Step counts include retries.
 
@@ -24,18 +24,18 @@ Every round here starts with a scored miss. The useful question is whether the t
 
 | Story | Difficulty | Finished after the planned miss |
 | --- | --- | --- |
-| Biscuit’s birthday | Harder | 1/1 (100%) |
-| Rose’s bake sale | Beginner | 1/1 (100%) |
-| Pizza fractions | Harder | 1/1 (100%) |
-| Mia’s picnic | Beginner | 1/1 (100%) |
-| Total | Across levels | 4/4 (100%) |
+| Biscuit’s birthday | Harder | 2/2 (100%) |
+| Rose’s bake sale | Beginner | 2/2 (100%) |
+| Pizza fractions | Harder | 2/2 (100%) |
+| Mia’s picnic | Beginner | 2/2 (100%) |
+| Total | Across levels | 8/8 (100%) |
 
 Step counts include the planned opening mistakes and later retries.
 
-- **Biscuit’s birthday · Harder** — Starting the invitation had 1 missed attempt out of 2.
-- **Rose’s bake sale · Beginner** — Starting the poster had 1 missed attempt out of 2.
-- **Pizza fractions · Harder** — Giving one answer had 1 missed attempt out of 1.
-- **Mia’s picnic · Beginner** — Leaving the counting to Mia had 1 missed attempt out of 1.
+- **Biscuit’s birthday · Harder** — Starting the invitation had 2 missed attempts out of 4.
+- **Rose’s bake sale · Beginner** — Starting the poster had 2 missed attempts out of 4.
+- **Pizza fractions · Harder** — Giving one answer had 2 missed attempts out of 2.
+- **Mia’s picnic · Beginner** — Leaving the counting to Mia had 2 missed attempts out of 2.
 
 ## Earlier mixed tests
 

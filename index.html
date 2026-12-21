@@ -316,6 +316,19 @@ footer [data-action="attach"] { font-weight: 700 }
   width:39px; aspect-ratio:1; border-radius:50%; border:4px double #47716a;
   background:#fff9e6; box-shadow:1px 2px 0 #745547;
 }
+#picnic-blanket.with-cups span { position:relative; margin-right:28px }
+#picnic-blanket.with-cups span::before, #picnic-blanket.with-cups span::after {
+  content:''; position:absolute; display:block;
+}
+#picnic-blanket.with-cups span::before {
+  left:40px; top:6px; width:17px; height:19px; border-radius:3px 3px 7px 7px;
+  border:2px solid #094e49; background:linear-gradient(#fff9e6 2px,#218175 2px);
+  box-shadow:1px 2px #745547;
+}
+#picnic-blanket.with-cups span::after {
+  left:57px; top:9px; width:8px; height:11px; border:3px solid #094e49;
+  border-left:0; border-radius:0 8px 8px 0;
+}
 #pizza-message { margin-top:12px }
 #pizza-message .speaker img { width:40px;height:40px }
 #pizza-message p { margin:6px 0 10px }
@@ -707,6 +720,30 @@ dialog {overscroll-behavior:contain;scroll-padding-top:78px}
  .scene-finale .responses{margin-top:8px}
 }
 
+.count-by-ear {position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+/* Keep the task and reply in the first phone viewport. */
+.first-clue {margin:10px 0;padding:10px 14px;border-left:4px solid #d5973c;background:#fff2d8;border-radius:4px 14px 14px 4px;color:#57371b}
+#pizza-board .count-this {border-radius:16px;box-shadow:inset 0 0 0 3px var(--teal);background:#e7f4eb}
+#pizza-board .count-this figcaption {color:var(--teal);padding-bottom:6px}
+#pizza-form:has([inputmode=numeric]) .composer {border-color:var(--teal)}
+@media(max-width:680px) {
+ .game:not(.welcoming) .topbar {padding:2px 5px;gap:2px}
+ .game:not(.welcoming) .topbar .movie-link span {display:none}
+ .game:not(.welcoming) .topbar button {font-size:.85rem}
+ #feed .intro .diner {max-height:clamp(72px,15dvh,120px);object-fit:cover}
+ #lesson,#pizza-level {font-size:.84rem;font-weight:600;margin:6px 0;color:#41645c}
+ #feed .intro h1,#pizza-title {font-size:1.6rem;margin:6px 0}
+ #feed .intro .note,#pizza-scroll .note {padding:10px 14px}
+ #pizza-table #pizza-directions {margin:10px 0}
+ #pizza-scroll .pizza-actions {align-items:center;margin-top:8px;gap:6px}
+ #pizza-scroll .pizza-actions .link {font-size:.9rem}
+ #pizza-scroll .pizza-actions [data-action=confusion] {font-weight:500}
+ #cover .story-copy {padding-top:12px}
+ #cover .story-copy p {margin:8px 0 12px}
+ #cover .story-copy .sound-tip {margin:4px 0 0}
+ .practice .compare>div button {justify-content:flex-start;text-align:left;padding:12px 14px}
+}
+
 </style>
   
   
@@ -735,7 +772,7 @@ dialog {overscroll-behavior:contain;scroll-padding-top:78px}
   <main class="game welcoming" aria-label="Promptville">
     <header class="topbar">
       <button data-action="town" class="plain">Games</button>
-      <button class="plain movie-link" data-action="watch-current">▶ Movie</button>
+      <button class="plain movie-link" data-action="watch-current"><span aria-hidden="true">▶ </span>Movie</button>
       <span class="wordmark">Promptville</span>
       <button id="size" data-action="size" class="plain" aria-label="Larger text" aria-pressed="false">Aa</button>
       <button id="listen" data-action="listen">Listen</button>
@@ -798,7 +835,7 @@ dialog {overscroll-behavior:contain;scroll-padding-top:78px}
         </div>
         <div class="story-copy">
           <h2>Learn to chat with AI</h2>
-          <p>Help your neighbors by asking for something, checking the answer, and telling AI what to change.</p>
+          <p>What you type is a <strong>prompt</strong>. Tell Haven what to do, then check the reply together.</p>
           <button class="play" data-action="enter">Choose a game →</button>
           <button class="plain movie-start" data-action="watch-birthday">▶ Watch Biscuit’s birthday</button>
           <p class="sound-tip">A short tune plays when you choose a story. You can turn it off above.</p>
@@ -806,7 +843,7 @@ dialog {overscroll-behavior:contain;scroll-padding-top:78px}
       </div>
       <div id="choices" hidden class="story-copy">
         <h2 tabindex="-1">What would you like to learn?</h2>
-        <p>Each game starts with a short movie. Tap Next when you’re ready. Watch for clues, then help your neighbors.</p>
+        <p>Pick a story. Tap Next at your own pace, then type a message to help.</p>
         <button data-action="pick" data-story="invite"><img src="art/party.jpg" alt=""><span><em>Good first story</em>Give AI the right details<small>Make a birthday invitation</small></span></button>
         <button data-action="pick" data-story="poster"><img src="art/stall.jpg" alt=""><span>Ask AI for changes<small>Design a bake sale poster</small></span></button>
         <button data-action="pick" data-story="pizza"><img src="art/helping.jpg" alt=""><span>Ask for an explanation<small>Help with homework using pizza</small></span></button>
@@ -824,7 +861,7 @@ dialog {overscroll-behavior:contain;scroll-padding-top:78px}
           <div id="conversation"></div>
           <div id="first-move">
           <button id="watch-again" class="link" data-action="watch-again" hidden>Watch the story again</button>
-          <p class="explain">Haven is a pretend AI you can practice with. The message you type is called a <strong>prompt</strong>.</p>
+          <p class="explain">A <strong>prompt</strong> is a message you give AI. Practice with Haven, a pretend assistant.</p>
           <div class="sample"><strong>Example prompt</strong>Make a birthday invitation.</div>
 
           <p>Use Rose’s note to answer. If the invitation looks wrong, tell Haven what to fix before you hang it up.</p>
@@ -1710,9 +1747,33 @@ window.PVRecordedAI = [
     const ink = text.replace(/\bnavy blue\b/g,'navy')
       .replace(paper,' ');
     const choices = new Set(ink.replace(fromColor, '').match(colorsIn) || []);
+    if (!choices.size && /\b(?:dark(?:er)? (?:bold |large |big )?(?:ink|lettering|letters|print|words|text|font|type|headline)|(?:lettering|letters|print|words|text|font|type|headline) dark(?:er)?)\b/.test(ink)) return 'black';
     return choices.size === 1 ? [...choices][0] : '';
   }
 
+  // The story supplies Rose's details for brief requests. Don't silently
+  // replace a different event or an unrelated object with a bake sale.
+  function otherSubject(text) {
+    const request=text.replace(/[-‐‑]/g,' ').replace(/\s+/g,' ').trim();
+    const sale=/\b(?:bake ?sale|bake|bakery|roses?|diner|biscuits?|stall|cookies?|cakes?|cupcakes?|treats?|baking|pies?)\b/;
+    const subject=request.match(/\b(?:poster|sign|flyer|flier|advertisement) (?:for|about|promoting|advertising) ([^,.!?]+)/);
+    if (subject) {
+      const topic=subject[1].split(/ (?:in|at|on|with|using|and|that) /)[0];
+      if (!sale.test(topic) && !/^(?:(?:our|the|my|a) )?(?:time|date|place|details|sale|event|fundraiser|park|(?:mon|tues|wednes|thurs|fri|satur|sun)day|\d{1,2}(?::\d\d)?(?:\s?[ap]m)?|noon|midnight|people|us|me|everyone|her|tomorrow|morning|afternoon)\b/.test(topic)) return true;
+    }
+    // Only check modifiers directly before the noun, not an earlier request
+    // such as “put the time on the poster”.
+    const prefix=request.match(/(?:^|[,.!?] )([a-z ]{1,110}?) (?:poster|sign|flyer|flier)\b/);
+    if (prefix) {
+      const words=prefix[1].split(/\b(?:a|an|the|our|my|this|your|make|design|create|print|draw|write|on|to|for|me|us|that|change|edit|update|use|some|another)\b/).pop().trim();
+      if (words && !sale.test(words) && !/\b(?:sale|park|(?:mon|tues|wednes|thurs|fri|satur|sun)day|noon|midnight|fundraiser)\b/.test(words) &&
+          words.split(' ').some(w=>!Object.hasOwn(colors,w) &&
+            !/^(?:new|nice|nicer|pretty|prettier|happy|cool|cheerful|festive|yummy|tasty|sweet|good|better|clearer|brighter|bolder|fun|lovely|dark|darker|attractive|eye|catching|neat|clean|cleaner|simpler|easier|friendly|fresh|high|contrast|very|really|more|much|bright|bold|beautiful|colorful|colourful|big|large|bigger|larger|clear|cute|small|little|simple|easy|read|readable|and|text|lettering|letters|font|print|words|please|size|keep|enlarge|can|you|i|need|want)$/.test(w))) return true;
+    }
+    const sizeObject=request.match(/\b(?:bigger|larger|smaller|enlarge) (?:the )?([a-z]+)/);
+    return sizeObject && !/\b(?:poster|sign|flyer|flier|letters|words|print|font|title|text|lettering)\b/.test(request)
+      && !/^(?:it|this|that|again|now|too|still|a|and|so|for|to|please|than|on|at|in|with|size|type|headline|date|time|cupcakes?)$/.test(sizeObject[1]);
+  }
   function cupcakeChoice(text) {
     const item = 'cup\\s?cakes?';
     const before = '(?:remove|skip|lose|without|no|minus|drop|omit|delete|dont (?:want|add|include)|get rid of|(?:take|leave) (?:out|off))';
@@ -1736,6 +1797,7 @@ window.PVRecordedAI = [
     const reply = (kind, text) => ({ kind, text, state: previous });
     if (/\b(?:hint|help|example|stuck)\b/.test(text) && !/\bposter\b/.test(text)) return reply('hint', 'Think about what people should notice first. You can try your own words or open an example.');
     const old = previous.poster && {...defaults, ...previous.poster};
+    if (otherSubject(text)) return reply('miss',old ? 'We’re working on Rose’s bake sale. Which part of her sign should change?' : 'Rose needs a bake sale poster for the park. Could you ask for that sign?');
     const p = { ...(old || defaults) };
     const create = /\b(?:poster|flyer|flier|sign)\b/.test(text);
     // Ignore rejected values, but leave later instructions in the same message intact.
@@ -1743,7 +1805,9 @@ window.PVRecordedAI = [
     const namedColor = requestedColor(choices);
     const wantsColor = Boolean(text.match(colorsIn)) || /\bcolou?rs?\b/.test(text);
     if (namedColor) p.color = namedColor;
-    const bigger = /\b(?:(?:easy|easier)[ -]to[ -](?:read|see)|more readable|(?:hard|difficult|impossible) to (?:read|see)|(?:cant|cannot|couldnt|can barely|can hardly|struggling to) (?:read|see)|too small|bigger|larger|large print|(?:big|large|huge|oversized)(?:[ ,&-]+(?:and|very|bold|clear|bright|simple|block|thick|readable|red|blue|green|purple|black|navy|teal|pink|orange|yellow|dark|capital|white)){0,3}[ ,&-]+(?:words|letters|lettering|text|print|font|type|title|headline)|enlarge)\b/.test(choices);
+    if (old && /\b(?:enlarge|bigger|larger) (?:the )?cupcakes?\b/.test(choices))
+      return reply('clarify','I can add or remove cupcakes. Would you like me to make the lettering bigger?');
+    const bigger = /\b(?:(?:easy|easier)[ -]to[ -](?:read|see)|more readable|clearer|(?:hard|difficult|impossible) to (?:read|see)|(?:cant|cannot|couldnt|can barely|can hardly|struggling to) (?:read|see)|too small|bigger|larger|large print|(?:big|large|huge|oversized)(?:[ ,&-]+(?:and|very|bold|clear|bright|simple|block|thick|readable|red|blue|green|purple|black|navy|teal|pink|orange|yellow|dark|capital|white)){0,3}[ ,&-]+(?:words|letters|lettering|text|print|font|type|title|headline)|enlarge)\b/.test(choices);
     const smaller = /\b(?:smaller|shrink|small print)\b/.test(choices);
     if (bigger || smaller) p.size = Math.max(0, Math.min(2, p.size + (bigger ? 1 : -1)));
     const cupcakes = /\bcup\s?cakes?\b/.test(text);
@@ -1753,7 +1817,7 @@ window.PVRecordedAI = [
     const time = readTime(choices, previous.clock);
     if (time.value) p.time = time.value;
 
-    const wantsTime = time.clock || time.invalid || time.period || /\b(?:time|earlier|later|reschedule)\b/.test(text);
+    const wantsTime = time.clock || time.invalid || time.period || /\b(?:time|earlier|later|reschedule)\b/.test(text.replace(/\benlarge (?:the )?time\b/g,""));
     const askTime = !time.value && (wantsTime || previous.ask === 'time');
     const askColor = !namedColor && (wantsColor || previous.ask === 'color');
     const ask = askTime ? 'time' : askColor ? 'color' : '';
@@ -1762,6 +1826,8 @@ window.PVRecordedAI = [
       ? (clock ? 'Did you mean ' + clock + ' AM or ' + clock + ' PM?' : 'What time should the bake sale start?')
       : ask === 'color' ? 'Which color would you like? Try green, blue or purple.' : '';
     const edit = Boolean(namedColor || bigger || smaller || cupcakes || day || time.value);
+    if (old && !edit && !question && /\b(?:better|brighter|fun|good|lovely|nicer|prettier|happy|cool|cheerful|festive|yummy|tasty|sweet)\b/.test(text))
+      return reply('clarify','What would you like me to change on Rose’s poster? I can change the color, lettering or cupcakes.');
     if (!edit && !question && !(create || attached)) return reply('miss', old
       ? 'I can change the lettering, color, cupcakes, day or time. What would you like to change?'
       : 'What would you like to make for Rose’s bake sale? Tap Get a hint if you’re stuck.');
@@ -1981,7 +2047,8 @@ window.PVRecordedAI = [
   };
   function markup(game, stuck, arm=0) {
     const entry = parts[game]?.[stuck?.part];
-    if (!entry || stuck.count < 2) return '';
+    if (!entry) return '';
+    if (stuck.count===1) return '<p class="first-clue"><strong>'+ (game==='pizza'||game==='picnic'?'Mia':'Rose') +' · </strong>'+entry[1]+'</p>';
     const who = game === 'pizza' || game === 'picnic' ? 'Mia' : 'Rose';
     const clue = arm === 1 && starters[game]?.[stuck.part] || entry[1];
     return '<aside class="takeaway part-help"><strong>' + who + '</strong><p>' + clue +
@@ -2168,6 +2235,19 @@ window.PVRecordedAI = [
     r.drawIssue = '';
     const compare=/\b(answer|solve|which is (?:bigger|more|larger|greater)|which (?:one|share) is (?:bigger|larger|more|greater))\b/.test(s);
     const homework=fractions.map(([n,d])=>n+'/'+d).map(f=>f==='3/4'||f==='2/3');
+    // Keep a follow-up about the current pair attached to the same picture.
+    if (r.pieces && r.pair.length===2 && /^(?:why is (?:it|that|the (?:first|second|left|right)(?: one)?)|which (?:one )?is) (?:bigger|larger|smaller|more|greater)[.!? ]*$/.test(normalize(raw).trim())) {
+      const [[a,b],[c,d]]=r.pair;
+      const result=a*d===b*c?'Both cover the same amount.':(a*d>b*c?'The first':'The second')+' covers more.';
+      return 'Look at the colored area on each same-size pizza. The first shows '+a+'/'+b+' and the second shows '+c+'/'+d+'. '+result;
+    }
+    // Generic questions should not unlock practice in a new lesson.
+    const relevant=/\b(?:pizzas?|fractions?|pieces?|slices?|shares?|halves|thirds|quarters|fourths|denominator|numerator)\b/.test(s);
+    if (!fractions.length && !requested && !relevant &&
+        !(r.pieces && /^(?:please )?(?:why(?: is (?:it|that) (?:bigger|smaller|larger))?|how|which (?:one )?is (?:bigger|larger|more)|explain(?: that| it)?|(?:cut|compare|halve) (?:it|them|both)(?: again)?|cut again|(?:make (?:them|it) )?(?:smaller|thinner))[.!? ]*$/.test(s.trim()))) {
+      r.drawIssue='draw';
+      return 'Mia wants to see how fractions work. Ask for a pizza picture and name a share, like half.';
+    }
     if ((!fractions.length && compare) || homework.some(Boolean)) {
       r.pair=[[1,2],[1,3]]; r.pieces=1; r.cut=0;
       const why=homework.length===2
@@ -2196,7 +2276,7 @@ window.PVRecordedAI = [
       r.cut=requested; r.pieces=1;
       return explainCut(r);
     }
-    if (/\b(smaller|thinner|more slices|more pieces|cut again|halve|same size slices|common denominator|equal sized)\b/.test(s)) {
+    if (/\b(smaller|thinner|more slices|more pieces|cut (?:(?:it|them|both) )?again|halve|same size slices|common denominator|equal sized)\b/.test(s)) {
       const last = Math.max(...r.pair.map(p=>p[1]));
       const next = r.cut ? Math.min(24,r.cut*2) : Array.from({length:24},(_,i)=>i+1).find(n=>n>last && r.pair.every(p=>n%p[1]===0)) || Math.min(24,last*2);
       r.cut=next;r.pieces=1;
@@ -2227,7 +2307,7 @@ window.PVRecordedAI = [
     delete data.round.stuck;
     delete data.round.roundId; delete data.round.pairChosen;
     Object.assign(data.round, {phase:'picnic', draft:'', reply:'', feedback:'', lastPrompt:'',
-      hint:null, helped:false, picnicComplete:false, drawing:false});
+      hint:null, helped:false, picnicComplete:false, drawing:false, cups:false});
   }
   const clarifyPicnic = {
     reply:'Would you like a guiding question, a picture of the plates, or another kind of clue?',
@@ -2254,8 +2334,11 @@ window.PVRecordedAI = [
     feedback:''
   };
   function picnicResponse(raw) {
+    const addressed=/^\s*(?:(?:hey|hi)\s+)?mia[,! ]/i.test(raw);
     const words=raw.toLowerCase().replace(/[’'‘]/g,'').replace(/[-‐‑]/g,' ')
       .replace(/\b(?:hnit|hitn)\b/g,'hint')
+      .replace(/\b(?:what if (?:she|mia) counted|(?:can|could|would) you count) (?:the )?plates\b/g,'help mia count the plates')
+      .replace(/\bremind (?:her|mia) to check both sides\b/g,'guide mia to check both sides')
       .replace(/\b(match|pair)(ing)? (?:the )?(plates|cups) and (?:the )?(cups|plates)\b/g,'$1$2 $3 with $4')
       .replace(/^(?:(?:hey|hi) )?(?:practice )?haven[ ,!]+/,'')
       .replace(/^(?:(?:hey|hi) )?mia[,!]\s*/,'')
@@ -2263,6 +2346,9 @@ window.PVRecordedAI = [
       .replace(/\b(?:give|show|tell) (?:mia|her) (?:just|only) (?:a|the|one) (?:first )?step\b/g,'give her the first step')
       .replace(/\b(?:i (?:really )?(?:dont|do not) (?:want|need)|there(?:s| is) no need (?:for|to))\b/g,'no')
       .replace(/\b(?:i (?:only |just )?want|id (?:just )?(?:like|prefer)|please)\b/g,' ')
+      // “Stop before the total” withholds it. A later request to reveal it
+      // still gets checked in its own clause.
+      .replace(/\bstop (?:just )?before (?:you )?(?:(?:giv(?:e|ing)|tell(?:ing)?|say(?:ing)?|show(?:ing)?|reveal(?:ing)?) (?:her |mia )?)?(?:the )?(?:final )?(answer|total|number|solution)\b/g,'without the $1')
       .replace(/\bdo not\b/g,'dont').replace(/\b(?:rather than|instead of)\b/g,' without ')
       .replace(/\b(?:not only|not just)\b/g,' ')
       .replace(/\b(picture|drawing|sketch|diagram|answer|total)\s+(?=(?:ask|give|draw|show|tell|guide|help)\b)/g,'$1, ').replace(/\s+/g,' ').trim();
@@ -2272,6 +2358,12 @@ window.PVRecordedAI = [
     const commandAhead='(?=(?:just |only )?(?:ask|draw|sketch|give|tell|show|use|guide|help|no|dont|make)\\b)';
     const correction=new RegExp('\\b(?:actually|instead|no[,!.])\\s*[, ]*'+commandAhead+'|\\b(?:i mean|scratch that|on second thought|no wait|correction)\\b');
     const request=corrected.split(correction).pop();
+    // Keep short requests like “a hint” or “draw a picture”. When the player
+    // specifies the subject, check it before treating a format word as a clue.
+    const target=/\b(?:about (?:it|this|that|where to start)|the problem|first step|draw (?:a |one )?clue|cups?|plates?|picnic|count(?:s|ed|ing)?|pairing|matching|each side|blanket|one to one)\b/.test(request);
+    const differentSubject=/\b(?:pair of|(?:hint|clue|question|song|picture|rhyme|story) (?:about|of|on)|(?:draw|sketch|illustrate|paint) (?:me |her |mia )?(?!(?:(?:a|an|the|some|two|one|both|each|my|her|your|little|small|simple|quick|big|pretend|empty|red|blue|four|4) )*(?:picture|diagram|dots?|circles?|sketch|something|it|them|this|that|how)\b)[a-z]+|step (?:on|over|into)|(?:buy|order|wear) a pair)\b/.test(request);
+    if (!target && differentSubject && !answerTerms.test(request)) return clarifyPicnic;
+    if (/\bstep (?:on|over|into) (?:the |a )?blanket\b/.test(request)) return clarifyPicnic;
     const clauses=request.split(/[.!?;,&\n]+|\b(?:and|but|then|before|after|while|finally|just|only)\b|(?=\b(?:without|dont|do not|never|avoid|skip|no|not|except)\b)|\b(?:followed by|follow it up with|as well as)\b/)
       .map(clause=>clause.trim()).filter(clause=>clause && !/^[\]})]+$/.test(clause));
     const wanted=new Set(), excluded=new Set();
@@ -2286,11 +2378,12 @@ window.PVRecordedAI = [
       // request to reveal the answer is still checked separately.
       const learnerGoal=/\b(?:(?:mia|she) (?:(?:can|could|will|should|gets to|has to) )?|(?:let|have|help|ask|guide|encourage) (?:mia|her) (?:to )?)(?:counts?|finds?|works? out|figures? out|decides?|determines?|calculates?) (?:how many(?: cups)?|the total|the answer|the number of cups)\b/g;
       const independent=clause.search(learnerGoal)>=0 || learningHow || /\b(?:herself|on her own|independently|(?:have|let) (?:mia|her) (?:count|think|solve|try|work|figure|answer)|(?:help|guide|ask|tell|encourage|let) (?:mia|her) (?:to )?(?:understand|find|count|solve|figure|work))\b/.test(clause);
-      const askSolver=/\bask(?:ing)? (?:mia|her) (?:how many|what (?:she thinks|the (?:answer|total) is))\b/.test(clause);
+      const directedCount=addressed && target && /^(?:how many (?:cups|plates) (?:did|do|can|would) you (?:use|need|count|see|pack)|count (?:the )?(?:plates|cups)(?: one by one)?)$/.test(clause);
+      const askSolver=directedCount || /\bask(?:ing)? (?:mia|her) (?:how many|what (?:she thinks|the (?:answer|total) is))\b/.test(clause);
       const withholding=/\b(?:withhold|hide|leave out|keep .* (?:secret|to yourself|a surprise)|leave .* to (?:mia|her))\b/.test(clause);
       const explicitTotal=/\b(?:four|4)\b/.test(clause);
       // Remove a learning goal's object, leaving any separate demand to supply it visible.
-      const actions=clause
+      const actions=(directedCount?'think':clause)
         .replace(learnerGoal,'think')
         .replace(/\b(?:how (?:she can|mia can|to) (?:find|calculate|work out|figure out|determine)|(?:figure out|work out|find|discover) (?=[^,.]*\b(?:herself|on her own))|ask(?:ing)? (?:mia|her) (?:to (?:find|calculate)|what (?:she thinks )?))\s*(?:the |her )?(?:answers?|totals?|number of cups|how many(?: cups)?)/g,'think')
         .replace(/\bask(?:ing)? (?:mia|her) how many(?: cups)?/g,'ask mia')
@@ -2334,9 +2427,14 @@ window.PVRecordedAI = [
         !/\b(?:count(?:s|ing|ed)?|match(?:es|ing|ed)?|pair(?:s|ing|ed)?|one (?:cup )?(?:per|for each|by each))\b/.test(request))
       return {reply:songPrompt,feedback:''};
     const drawing=wanted.has('draw');
+    const cups=drawing && !song &&
+      /\b(?:draw|sketch|illustrate|picture of) (?:me |mia |her )?(?:one |a )?cup (?:by|beside|next to|with|for|on) (?:each|every) plate\b/.test(request) &&
+      !/\b(?:dont|never|without|no|let mia|let her|can mia|can she|mia can|she can) (?:draw(?:ing)?|sketch(?:ing)?|illustrate|cups?)\b/.test(request);
     let reply;
     if (song) {
       reply='Mia, tap each plate and sing along. “Tap each plate and count along. One cup each, that’s our song! Check both sides before you’re done. Has every plate got one?”';
+    } else if (cups) {
+      reply='Mia, I drew one cup beside each plate. Touch each cup once as you count. Remember the other side of the blanket!';
     } else if (drawing) {
       reply=/\b(?:point|touch|tap)\b/.test(request) ? 'Mia, point to each plate in the picture. Count one cup for each plate. Remember to check both sides!' : excluded.has('question')
         ? 'Mia, use the picture to imagine placing a cup beside each plate. Try one side, then the opposite side.'
@@ -2352,7 +2450,8 @@ window.PVRecordedAI = [
     }
     const clue = song ? 'song' : drawing ? 'picture' : wanted.has('question') ? 'question' :
       wanted.has('steps') || wanted.has('pair') ? 'pairs' : 'clue';
-    return {reply, drawing, clue, feedback:'She still gets to find the total. Picnic challenge complete!', success:true};
+    const why={song:'Your song gives Mia a rhythm to count to.', picture:'Your picture lets Mia see what to count.',question:'Your question gives Mia a turn to think.',pairs:'One cup per plate gives Mia a way to check her work.',clue:'You asked for a clue so Mia can do the counting.'};
+    return {reply, drawing, cups, clue, feedback:why[clue]+' Picnic challenge complete!', success:true};
   }
   function scoreHint(outcomes,r,progress) {
     globalThis.PVShare?.send(r.phase==='picnic'?7:6,'turn',progress?2:0,r.hint?.seen?r.hint.arm:-1);
@@ -2363,10 +2462,28 @@ window.PVRecordedAI = [
     }
     r.hint=null;
   }
+  function sliceCount(q) {
+    const [n,d]=q.answer.split('/').map(Number);
+    const cuts=q.cuts || (q.example==='eight'?8:10);
+    return n*cuts/d;
+  }
+  function countReply(raw) {
+    const value=raw.trim().toLowerCase().replace(/[.!?]+$/,'')
+      .replace(/^(?:there are |i (?:count|see|counted) |its |it’s |it's |i think )/,'')
+      .replace(/ (?:colored |shaded )?(?:slices?|pieces?)(?: (?:are |is )?(?:colored|shaded))?$/,'');
+    if (/^\d{1,2}$/.test(value)) return Number(value);
+    const numbers={...sizes,thirteen:13,fourteen:14,fifteen:15};
+    return Object.hasOwn(numbers,value)?numbers[value]:null;
+  }
   function askHint(data) {
     const r=data.round;
     const picnic=r.phase==='picnic';
     if (!picnic && r.phase!=='practice') return;
+    if (r.checkCount && !picnic) {
+      r.helped=true;
+      r.reply='Look at the '+questions[r.index].answer+' pizza. Start at the top and count each colored slice clockwise. Skip the plain slices.';
+      return;
+    }
     if (!r.hint) r.hint={arm:window.PVLearn.chooseHint(picnic?data.picnicOutcomes:data.outcomes,picnic?7:6),seen:false};
     r.reply=(picnic?picnicHints:hints(questions[r.index]))[r.hint.arm];
     if(picnic) {r.feedback=''; r.drawing=false;}
@@ -2378,7 +2495,7 @@ window.PVRecordedAI = [
         !/\b(instead|forget|stop|no song|draw|picture|skip)\b/i.test(raw);
       const result=picnicResponse(continueSong?'Counting song: '+raw:raw);
       scoreHint(data.picnicOutcomes,r,result.success);
-      Object.assign(r,{reply:result.reply, feedback:result.feedback, drawing:!!result.drawing, lastPrompt:raw});
+      Object.assign(r,{reply:result.reply, feedback:result.feedback, drawing:!!result.drawing, cups:!!result.cups, lastPrompt:raw});
       if(result.success) data.picnicClue=result.clue;
       if(result.success && !r.picnicComplete) {
         data.picnicCounts[r.helped?0:1]++;
@@ -2397,14 +2514,32 @@ window.PVRecordedAI = [
       return r.drawIssue || null;
     }
     if (r.phase!=='practice') return;
+    if (r.checkCount) {
+      const count=countReply(raw);
+      if (count!==sliceCount(q)) {
+        if (/\b(?:hint|help|show|stuck|unsure|not sure|don.?t know)\b/i.test(raw)) {askHint(data);return;}
+        r.reply=r.stuck?.part==='compare' && r.stuck.count>0 ?
+          'Try covering the plain slices with your hand. Point to each colored slice on the '+q.answer+' pizza and count aloud. Type just that number.' :
+          'Count only the colored slices on the '+q.answer+' pizza, starting at the top. Type one number.';
+        return 'compare';
+      }
+      r.checkCount=false;
+      return completePizza(data,r,q);
+    }
     const pick=chosen(raw,q.choices), right=pick===q.answer;
     if (!pick && !q.choices.some(c=>normalize(raw).includes(c)) && /\b(hint|help|stuck|show|explain|unsure|don.t know)\b/i.test(raw)) {askHint(data);return;}
-    if (!pick) { globalThis.PVShare?.send(6,'turn',0);r.reply='Which fraction do you choose? Type one fraction, such as the one printed on either card.'; return 'pick'; }
+    if (!pick) { globalThis.PVShare?.send(6,'turn',0);r.reply='Which fraction do you choose? Each pizza has '+q.example+' equal slices. Count the colored slices on each plate, then tap the fraction with more color.'; return 'pick'; }
     scoreHint(data.outcomes,r,right);
     if (!right) {
       r.reply='Give it another try. Both pizzas are cut into '+q.example+' equal slices. Count the colored slices on each pizza. Which has more?';
       return 'compare';
     }
+    // A lucky tap alone never completes the lesson.
+    r.checkCount=true;
+    r.reply='Good pick! How many colored slices are on the '+q.answer+' pizza?';
+    return null;
+  }
+  function completePizza(data,r,q) {
     data.solvedShare=q.answer;
     r.phase='done'; data.counts[r.helped?0:1]++;
     const cuts=q.cuts || (q.example==='eight'?8:10);
@@ -2412,7 +2547,7 @@ window.PVRecordedAI = [
       const [n,d]=choice.split('/').map(Number);
       return n*cuts/d;
     });
-    r.reply='You got it! '+q.answer+' is the larger share. With '+cuts+' equal slices per pizza, '+q.choices[0]+' covers '+counts[0]+' slices and '+q.choices[1]+' covers '+counts[1]+' slices.';
+    r.reply='You got it! '+q.answer+' is the larger share. With '+cuts+' equal slices per pizza, '+q.choices[0]+' covers '+counts[0]+' slices and '+q.choices[1]+' covers '+counts[1]+' slices. Ask for a drawing with equal parts when you share a snack together.';
     return null;
   }
   window.PVPizza={initial,newRound,questions,original,hints,picnicHints,picnicResponse,startPicnic,askHint,submit};
@@ -2436,7 +2571,7 @@ window.PVRecordedAI = [
         const r=data.round;
         if (r.phase==='picnic' && r.lastPrompt && !r.hint && r.drawing===undefined) {
           const result=F.picnicResponse(r.lastPrompt);
-          Object.assign(r,{reply:result.reply, feedback:result.feedback, drawing:!!result.drawing});
+          Object.assign(r,{reply:result.reply, feedback:result.feedback, drawing:!!result.drawing, cups:!!result.cups});
         }
       }
     } catch { /* Play in memory when storage is unavailable. */ }
@@ -2535,6 +2670,7 @@ window.PVRecordedAI = [
     observer.disconnect();
     const r=data.round, q=F.questions[r.index], lesson=r.phase==='lesson', done=r.phase==='done';
     const picnic=r.phase==='picnic', practice=r.phase==='practice';
+    const counting=practice && r.checkCount;
     const showingHint = r.hint && r.reply===(picnic?F.picnicHints:F.hints(q))[r.hint.arm];
     $('#pizza-note').textContent=picnic?'I set two plates on one side of my blanket and two on the other. Each plate needs a cup. I want to do the counting myself!':lesson?F.original:'Which is the larger share of a same-size pizza?';
     $('#pizza-who').textContent=picnic?'Mia asks':lesson?'Your grandkid asks':'Your turn';
@@ -2543,7 +2679,13 @@ window.PVRecordedAI = [
       ? (r.pieces ? (r.pair.length===1 ? 'Look at the shaded part. Next, try comparing two shares.' : !r.cut && r.pair[0][1]!==r.pair[1][1] ? 'These slices are different sizes. Compare the shaded areas. Then tap Next to try one yourself.' : 'Count the shaded slices of the same size. Then tap Next to try one yourself.') : 'Ask Haven to draw two pizza shares. Use different fractions so your grandkid can solve the homework.')
       : 'Count the colored slices. Which share is larger?';
     if(picnic) $('#pizza-directions').textContent=R.level(r,'picnic')==='Harder'?
-      'Write a request that lets Mia work out the answer herself.':'Ask Haven for a clue or a drawing to help Mia count the cups.';
+      'Write a request that lets Mia work out the answer herself.':'Type a prompt for Haven. Ask for a clue or a drawing so Mia can count.';
+    if(counting){
+      $('#pizza-title').textContent='Check your pick';
+      $('#pizza-note').textContent='How many colored slices are on the '+q.answer+' pizza?';
+      $('#pizza-who').textContent='Mia asks';
+      $('#pizza-directions').textContent='Type the number of colored slices on the '+q.answer+' plate.';
+    }
     $('#pizza-level').textContent=R.label(r,picnic?'picnic':'pizza');
     $('#pizza-directions').hidden=done || (practice && showingHint) || (picnic && !!r.feedback);
     board.replaceChildren();
@@ -2555,7 +2697,17 @@ window.PVRecordedAI = [
       const cuts = q.cuts || (q.example==='eight' ? 8 : 10);
       for(const choice of q.choices) {
         const [n,d]=choice.split('/').map(Number);
-        board.append(plate(n,d,cuts));
+        const figure=plate(n,d,cuts);
+        if (counting && choice===q.answer) {
+          figure.classList.add('count-this');
+          // Provide the same countable sequence to nonvisual players.
+          figure.setAttribute('aria-label',choice+' pizza, '+cuts+' equal slices. Count the colored slices.');
+          const slices=document.createElement('span');
+          slices.className='count-by-ear';
+          slices.textContent=Array.from({length:cuts},(_,i)=>i<n*cuts/d?'colored':'plain').join(', ')+'.';
+          figure.append(slices);
+        }
+        board.append(figure);
       }
     }
     const ending=done?'pizzaEnd':picnic&&r.picnicComplete?'picnicEnd':'';
@@ -2564,8 +2716,8 @@ window.PVRecordedAI = [
     if(ending)Storybook.line(family.firstElementChild);
     board.hidden=done||picnic;
     board.classList.toggle('single',board.childElementCount===1);
-    const picks=$('#pizza-picks');picks.replaceChildren();picks.hidden=!practice;
-    if(practice) for(const choice of q.choices){
+    const picks=$('#pizza-picks');picks.replaceChildren();picks.hidden=!practice||!!counting;
+    if(practice&&!counting) for(const choice of q.choices){
       const b=document.createElement('button');b.type='button';b.className='plain';b.textContent=choice;b.onclick=()=>send(choice);picks.append(b);
     }
     $('#pizza-next').hidden=!lesson || !r.pieces;
@@ -2577,19 +2729,25 @@ window.PVRecordedAI = [
     $('#picnic-start').hidden=!done && !(picnic && r.picnicComplete);
     $('#picnic-start').textContent=done?'Help Mia pack a picnic':'Try the picnic again';
     $('#picnic-revise').hidden=!picnic || !r.lastPrompt;
-    $('#pizza-replay').hidden=!done && !picnic;
-    $('#pizza-replay').textContent=picnic?'Play pizza again':'Play again';
+    $('#pizza-replay').hidden=!done && !(picnic && r.picnicComplete);
+    $('.pizza-actions [data-action="confusion"]').hidden=!(r.lastPrompt || r.reply || practice);
+    $('#pizza-replay').textContent=picnic?(data.counts.some(Boolean)?'Play pizza again':'Try pizza fractions'):'Play again';
     $('#pizza-progress').hidden=!done && !(picnic && r.picnicComplete);
     $('#pizza-form').hidden=done;
     $('#pizza-example').hidden=!!r.draft?.trim()||(picnic?!!r.lastPrompt:!lesson||!!r.pieces);
     $('#pizza-example').textContent=picnic?'Show an example request':'Fill in “Show me with pizza”';
-    field.setAttribute('aria-label',picnic?'Your prompt for Practice Haven':'Message about pizza');
-    field.placeholder=picnic?'Ask Haven…':lesson?'Ask about pizza…':'Your pick…';
+    field.inputMode=counting?'numeric':'text';
+    field.setAttribute('aria-label',counting?'Number of colored slices':picnic?'Your prompt for Practice Haven':'Message about pizza');
+    field.placeholder=counting?'Number of slices…':picnic?'Ask Haven…':lesson?'Ask about pizza…':'Your pick…';
     field.value=r.draft;
     $('#pizza-send').disabled=!field.value.trim();
-    $('#picnic-blanket').hidden=!(picnic && r.drawing);
+    const blanket=$('#picnic-blanket');
+    blanket.hidden=!(picnic && r.drawing);
+    blanket.classList.toggle('with-cups',!!r.cups);
+    blanket.setAttribute('aria-label','Picnic blanket with two plates along the top and two along the opposite edge.'+
+      (r.cups?' Each plate has a cup beside it.':''));
     const coach = $('#pizza-coach');
-    coach.innerHTML = showingHint ? '' : G.markup(picnic ? 'picnic' : 'pizza', r.stuck);
+    coach.innerHTML = showingHint || counting ? '' : G.markup(picnic ? 'picnic' : 'pizza', r.stuck);
     reply.textContent=r.reply;
     message.hidden=!r.reply;
     if(showingHint && !r.hint.seen) observer.observe(reply);
@@ -2601,7 +2759,7 @@ window.PVRecordedAI = [
     } else if(scroll) section.scrollTop=0;
   }
   function send(words){
-    if(!words.trim())return;
+    if(!words.trim() || data.round.phase==='done')return;
     const wasComplete=data.round.picnicComplete;
     const round = data.round;
     const fields = round.phase === 'picnic' ? chatFields : ['draft','reply'];
@@ -2633,6 +2791,7 @@ window.PVRecordedAI = [
   field.onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing && e.keyCode!==229){e.preventDefault();send(field.value);}};
   $('#pizza-example').onclick=()=>{if(!field.value.trim()){R.help(data.round);if(data.round.phase==='picnic') data.round.helped=true;field.value=data.round.phase==='picnic'?'Give Mia one clue without telling her how many cups to pack.':'Show me with pizza.';field.oninput();}field.focus();};
   $('#pizza-next').onclick=()=>{
+    if(data.round.phase!=='lesson'||!data.round.pieces)return;
     choosePair();
     delete data.round.stuck;
     H.edit(data.round, ['draft','reply'], () => Object.assign(data.round,{phase:'practice',draft:'',reply:'',hint:null,helped:false}));save();render(true);
@@ -2670,6 +2829,20 @@ window.PVRecordedAI = [
     open(){const picnic=location.hash==='#picnic';select(picnic);enterRound();save();root.hidden=false;render();route(picnic);},
     close(){observer.disconnect();root.hidden=true;},
     reset(){data=F.initial();save();},
+    reaction(id){
+      if(id==='pizzaEnd' && data.round.phase==='done'){
+        const q=F.questions[data.round.index], cuts=q.cuts || (q.example==='eight'?8:10);
+        const [a,b]=q.answer.split('/').map(Number);
+        return 'I counted '+a*cuts/b+' colored slices too! Cutting both pizzas the same way made '+q.answer+' easier to see.';
+      }
+      if(id==='picnicEnd')return ({
+        pairs:'I put a cup by each plate, just like you showed me. Nobody’s left out!',
+        song:'I sang your counting song all the way to the picnic. Grandma’s singing it now!',
+        picture:'I pointed to each plate in your picture. Look, Grandma, one cup for everyone!',
+        question:'Your question got me thinking. I checked both sides all by myself!',
+        clue:'Your hint got me started. I got to figure out the rest myself!'
+      })[data.picnicClue];
+    },
     memories(){
       const rounds=[data.round,data.otherRound].filter(Boolean);
       const solved=rounds.find(r=>r.phase==='done');
@@ -2926,8 +3099,10 @@ window.Storybook=(()=>{
       const line=greetings[id]?.find(([previous])=>memory[previous]);
       return line ? [[scripts[id][0][0],line[1]],...scripts[id].slice(1)] : scripts[id];
     }
+    const reaction=Storybook.reaction?.(id);
+    const lines=reaction ? [[scripts[id][0][0],reaction],...scripts[id].slice(1)] : scripts[id];
     if(id==='pizzaEnd' && memory.picnic){
-      return [scripts[id][0],['Rose','You counted the picnic cups and now you’re teaching me fractions. My little chef needs a bigger apron!'],[speakers[story],memory[story]]];
+      return [lines[0],['Rose','You counted the picnic cups and now you’re teaching me fractions. My little chef needs a bigger apron!'],[speakers[story],memory[story]]];
     }
     if (id==='finale') return [
       ['Rose','Pull up a chair, neighbor. We saved you the seat under the diner awning.'],
@@ -2935,7 +3110,7 @@ window.Storybook=(()=>{
       ['Biscuit','One last question. Are pajamas allowed this time?'],
       ['Rose','Absolutely, Biscuit. But take the syrup out of your slipper first.']
     ];
-    return memory[story] ? [...scripts[id],[speakers[story],memory[story]]] : scripts[id];
+    return memory[story] ? [...lines,[speakers[story],memory[story]]] : lines;
   }
   function actor(name){
     const rose=name==='Rose', chick=name==='Mia';
@@ -3300,7 +3475,7 @@ window.Practice=(()=>{
       why:'“Library garden” tells people which part of the library to visit. “6 PM” rules out the morning.',
       sample:'Join us Friday at 6 PM inside the library for book club!',
       choices:['Make it friendlier.','Change “inside” to “outside in the library garden.” Keep Friday at 6 PM.'],correct:1,
-      retry:'A warmer message could still send everyone inside. Check the meeting place.',
+      retry:'Someone could still end up waiting inside. Check the meeting place and keep the day and time.',
       result:'Join us Friday at 6 PM outside in the library garden for book club!',
       lesson:'Check names, times and places against your own notes before sending anything.'
     },
@@ -3312,7 +3487,7 @@ window.Practice=(()=>{
       why:'Naming what to keep helps protect the parts you already like.',
       sample:'I enlarged the number and changed the background to bright yellow.',
       choices:['Restore the blue background. Keep the larger number.','Make the number even bigger.'],correct:0,
-      retry:'The number is bigger already. What happened to Rose’s favorite color?',
+      retry:'What did Rose want to stay the same? Check the original note.',
       result:'The background is blue again and the phone number is still large.',
       lesson:'Check the finished flyer yourself. AI can say it made a change and still get the picture wrong.'
     },
@@ -3324,7 +3499,7 @@ window.Practice=(()=>{
       why:'An age and a familiar object make the explanation easier to follow. Asking AI to wait gives the child a turn.',
       sample:'Ten minus three is seven. Memorize that fact.',
       choices:['Repeat the answer more slowly.','Show the apples. Let Mia count before giving the answer.'],correct:1,
-      retry:'Slowing down still gives Mia the answer. She wants something she can count.',
+      retry:'Which reply gives Mia something she can count?',
       result:'Draw ten apples. Cross out three. How many apples have no mark?',
       lesson:'Ask the child to explain the picture back to you. That helps you see what still feels confusing.'
     },
@@ -3341,7 +3516,81 @@ window.Practice=(()=>{
       lesson:'If AI gives away the answer, ask for a similar problem with different numbers.'
     }
   };
-  function open(id){
+  const extras={
+    birthdayEnd:[
+      {title:'The rain plan',story:'Our picnic moved indoors. We meet in the school gym on Sunday at noon. Ask AI for a one-line family text.',
+       example:'Write a family text. Our Sunday picnic moved from the park to the school gym. Keep noon as the start time.',
+       why:'Naming both places makes the change clear.',sample:'Meet in the school gym this Saturday at noon!',
+       choices:['Use Sunday and keep noon at the gym.','Keep Saturday and mention the rain.','Leave out the day and add directions to the gym.'],
+       retry:'Check the day against the note.',result:'Our Sunday picnic is in the school gym at noon.'},
+      {title:'The early bus',story:'Our museum bus leaves the library at 9 AM Friday. We need everyone there at 8:45 AM. Ask AI for a reminder.',
+       example:'Write a museum trip reminder for Friday. Meet at the library at 8:45 AM. The bus leaves at 9 AM.',
+       why:'Separate arrival and departure times keep the group together.',sample:'Be at the library at 9 AM on Friday for the museum bus.',
+       choices:['Say arrive at 8:45 AM and leave at 9 AM.','Give the bus time and leave out the meeting time.','Ask everyone to arrive at 9 AM sharp.'],
+       retry:'Check when people need to arrive.',result:'Meet Friday at 8:45 AM at the library. We leave at 9 AM.'}
+    ],
+    posterEnd:[
+      {title:'The crowded menu',hint:'What should stand out on the menu? Which details must stay the same?',lesson:'Check every price before sharing an edited menu.',story:'The soup price on our lunch menu is hard to see. Keep the items and prices exactly the same. Ask for one change.',
+       example:'Make the soup price bold on this menu. Keep every item and price unchanged.',
+       why:'Say what to improve and what must stay the same.',sample:'I made the soup price bold and rounded it up to $5.',
+       choices:['Keep the bold type and restore the original price.','Keep the new price and enlarge the type.','Make the whole menu bold including the new price.'],
+       retry:'A readable price still has to be correct.',result:'The original soup price is back in bold.'},
+      {title:'A shorter reminder',hint:'Which details must still fit in one line?',lesson:'Read the shorter version against the original. Look for anything someone would need to find the room.',story:'The reading club text is too long. We meet Tuesday at 5 PM in room 8. Ask AI to shorten it.',
+       example:'Shorten the reading club reminder to one line. Keep Tuesday, 5 PM and room 8.',
+       why:'One line sets a limit. Listing the details keeps them in the message.',sample:'Reading club meets Tuesday at 5 PM!',
+       choices:['Add room 8 and keep it to one line.','Keep the same details and use fewer words.','Remove the time so room 8 will fit.'],
+       retry:'Which detail would help someone find the club?',result:'Reading club meets Tuesday at 5 PM in room 8.'}
+    ],
+    pizzaEnd:[
+      {title:'The button jar',story:'I’m eight. I have 3 groups of 4 buttons. Ask AI to help me see how multiplication works without telling me the total.',
+       example:'Draw three rows of four buttons for an eight-year-old. Ask me to count each row. Wait before giving the total.',
+       why:'Rows make equal groups visible. The pause gives Mia time to think.',sample:'Three times four is twelve. Repeat it twice.',
+       choices:['Show new groups of dots and let Mia count.','Show the same answer using bigger letters.','Say the total again before showing the dots.'],
+       retry:'Look for a way Mia can try a new example herself.',result:'Here are two groups of three dots. ●●●  ●●●  How many dots are there altogether?'},
+      {title:'A clock in the kitchen',story:'I’m eight. I get mixed up about half past two. Ask AI to explain with a clock and let me try.',
+       example:'Explain half past two to an eight-year-old. Show where both clock hands go, then give me a different time to try.',
+       why:'A picture and a new time let Mia test the idea.',sample:'Half past two means 2:30. Remember that.',
+       choices:['Show both hands and let Mia try half past three.','Write 2:30 three different ways.','List half past every hour with its answer.'],
+       retry:'Mia needs to practice moving the hands.',result:'At 2:30 the long hand is at 6 and the short hand is halfway from 2 to 3. Where would they go at 3:30?'}
+    ],
+    picnicEnd:[
+      {title:'The garden path',story:'I have 10 stepping stones for two equal paths. I want to do the thinking. What should I ask AI?',
+       example:'Give me one first step for sharing 10 stones between two paths. Stop before the answer.',
+       why:'A stopping point leaves the next move to Mia.',sample:'Put five stones on each path.',
+       choices:['Use a new number, give one starting move and wait.','Explain why five on each side works.','Draw the two finished paths and let Mia count.'],
+       retry:'Mia already heard the answer. Let her try with a new number.',result:'Try 8 stones. Put one on each path. What would you do next?'},
+      {title:'The pattern puzzle',lesson:'If the reply spoils the pattern, try different beads and ask for just one clue.',story:'My beads go red, blue, blue, red, blue, blue. I want one clue about what comes next.',
+       example:'Give one clue for spotting the repeating group of beads. Stop before naming the next color.',
+       why:'Naming the kind of clue keeps the next color a surprise.',sample:'Red comes next because the pattern repeats.',
+       choices:['Try new beads and ask where the pattern repeats.','Explain why red comes next with a bigger diagram.','Name the next three beads and ask Mia to repeat them.'],
+       retry:'Pick a fresh pattern that leaves Mia a decision.',result:'Try green, green, gold, green, green, gold. Where do you see the same group again?'}
+    ]
+  };
+  const thirdChoice={
+    birthdayEnd:'Change the meeting time and keep the location.',
+    posterEnd:'Restore the old background and shrink the number.',
+    pizzaEnd:'Use the same answer in a longer explanation.',
+    picnicEnd:'Show three equal piles and label each with the answer.'
+  };
+  const visit={};
+  function nextExercise(id) {
+    const base=lessons[id], key=window.PVPlayer.key('promptville.practice.'+id);
+    const saved=visit[key]??window.PVPlayer.get(key);
+    const items=[{...base,choices:[...base.choices,thirdChoice[id]]},...extras[id]];
+    const cursor=Number.isSafeInteger(saved)&&saved>=0?saved%items.length:0;
+    const x={...base,...items[cursor],correct:cursor?0:base.correct};
+    const right=x.choices[x.correct];
+    const choices=x.choices.slice();
+    for(let i=choices.length-1;i>0;i--){
+      const j=Math.floor(Math.random()*(i+1));
+      [choices[i],choices[j]]=[choices[j],choices[i]];
+    }
+    return {...x,choices,correct:choices.indexOf(right),advance(){
+      visit[key]=(cursor+1)%items.length;
+      try {localStorage.setItem(key,JSON.stringify(visit[key]));} catch {}
+    }};
+  }
+  function open(id,backToGame){
     const d=document.createElement('dialog');
     d.className='practice';d.setAttribute('aria-labelledby','practice-title');
     d.innerHTML='<div class="panel-head"><strong>Practice</strong><button class="plain music-switch" data-action="music"></button><button class="plain close" aria-label="Close practice">×</button></div><h2 id="practice-title" tabindex="-1"></h2><section></section>';
@@ -3355,9 +3604,10 @@ window.Practice=(()=>{
     function menu(){
       heading('Practice again');
       body.innerHTML='<p>Pick a skill. Try it from memory, then compare your words with an example.</p>';
-      for(const item of Object.values(lessons))btn(item.skill,()=>play(item),true);
+      for(const [key,item] of Object.entries(lessons))btn(item.skill,()=>play(key),true);
     }
-    function play(x){
+    function play(key){
+      const x=nextExercise(key);
       heading(x.title);
       body.innerHTML='<blockquote class="note"><strong>'+x.person+'</strong><p>'+x.story+'</p></blockquote>'+
         '<label for="practice-draft">What would you type into AI?</label>'+
@@ -3388,11 +3638,13 @@ window.Practice=(()=>{
         const feedback=document.createElement('p');feedback.setAttribute('role','status');
         let first=true;
         x.choices.forEach((choice,i)=>btn(choice,()=>{
-          if(first)window.PVShare?.send([0,3,6,7][['birthdayEnd','posterEnd','pizzaEnd','picnicEnd'].findIndex(k=>lessons[k]===x)],'check',Number(i===x.correct));
+          if(first)window.PVShare?.send([0,3,6,7][['birthdayEnd','posterEnd','pizzaEnd','picnicEnd'].indexOf(key)],'check',Number(i===x.correct));
           first=false;
           if(i!==x.correct){feedback.textContent=x.retry+' Try again.';feedback.scrollIntoView({block:'nearest'});return;}
-          task.innerHTML='<h3 tabindex="-1">That helps '+x.person+'!</h3><p>A better reply could be</p><p class="example">'+x.result+'</p><p>'+x.lesson+'</p><p>Tomorrow, try this skill with a different example. You can find it again under Games → Practice again.</p>';
-          btn('Back to my game',()=>d.close(),false,task);
+          x.advance();
+          task.innerHTML='<h3 tabindex="-1">That helps '+x.person+'!</h3><p>A better reply could be</p><p class="example">'+x.result+'</p><p>'+x.lesson+'</p><p>Try this with someone at home. Use made-up names and check the reply together.</p>';
+          btn('Try a new example',()=>play(key),true,task);
+          btn('Back to my game',()=>{d.close();if(!id)backToGame?.();},false,task);
           task.querySelector('h3').focus();task.scrollIntoView({block:'start'});
         },true,task));
         task.append(feedback);task.querySelector('h3').focus();task.scrollIntoView({block:'start'});
@@ -3401,7 +3653,7 @@ window.Practice=(()=>{
     d.querySelector('.close').onclick=()=>d.close();
     d.onclose=()=>d.remove();
     document.body.append(d);d.showModal();
-    if(lessons[id])play(lessons[id]);else menu();
+    if(lessons[id])play(id);else menu();
   }
   return {open};
 })();
@@ -3620,7 +3872,8 @@ window.PVFeedback=(()=>{
     }
     if (latest && (r.card || r.state.poster)) {
       ending += '<aside class="takeaway"><strong>' + (story === bake ? 'Try changing just one thing' : 'Keep the conversation going') +
-        '</strong><p>' + (story === bake ? 'Tell me what to change and what to keep. Then check your poster.' :
+        '</strong><p>' + (story === bake ? (readablePoster(r)?'The big letters stand out and the time still matches Rose’s note. Try the same trick on a flyer at home.':'Tell me what to change and what to keep. Then check your poster.') :
+        r.ready?'You gave the name, place, day and time. That works for a family reminder too. Check the details before you send it.':
         'If something looks wrong, type a correction below. You can keep the rest of the invitation.') +
         '</p>' + button('reuse','Use this prompt in another AI chat','plain') + '</aside>';
     }
@@ -3698,14 +3951,13 @@ window.PVFeedback=(()=>{
     const receipt = $('#door-receipt');
     receipt.hidden = !baking || !postedCard();
     if (!receipt.hidden) drawCard(receipt.querySelector('canvas'),postedCard());
-    $('#lesson').textContent = baking ? 'AI practice · Revise a poster' : 'AI practice · Give details';
-    $('#lesson').textContent+=' · '+R.label(c,baking?'bake':'birthday');
+    $('#lesson').textContent = R.label(c,baking?'bake':'birthday');
     $('.welcome').textContent = baking ? 'Ask me for a poster. Then tell me what to change.' : 'Ask me to make an invitation. You can give me the details as we go.';
     if(R.level(c,baking?'bake':'birthday')==='Harder')
       $('.welcome').textContent=baking ? 'Try a new challenge. Ask for a poster, then change two things in one message. Help is still available.' : 'Try a new challenge. Can you give me every party detail in one message? You can still ask for an example.';
     if (baking && R.level(c,'bake')==='Beginner') $('.welcome').textContent='Ask for a bake sale sign. Then check the lettering and time against Rose’s note.';
     box.placeholder = c.turns.length ? 'Reply or ask for a change…' : baking ? 'Ask for a poster…' : 'Ask for an invitation…';
-    $('.intro > .small').textContent = 'Practice chat · Your words stay on this device.';
+    $('.intro > .small').textContent = 'A prompt is your message to AI. Practice with made-up details.';
     feed.setAttribute('aria-label', story.chatLabel);
     document.documentElement.classList.toggle('large', Boolean(db.large));
     $('#size').setAttribute('aria-pressed', String(Boolean(db.large)));
@@ -3934,9 +4186,9 @@ window.PVFeedback=(()=>{
       '<h3>Common mix-ups</h3><p>Each draft counts, so a repeated mistake can appear more than once.</p>'+
       ['Different birthday name','Different party day','Different party time','Different party place','Request not understood','Poster already looked that way'].map((k,i)=>bar(k,a[30+i],Math.max(...a.slice(30)),false)).join('')+
       '<h3>Which hints helped?</h3><p>How often did the next attempt move forward? A small sample can be misleading.</p>'+
-      L.stages.map((k,i)=>{const [n,w,m,v]=a.slice(6+i*5);return '<details><summary>'+k+' · '+(n+m)+(n+m===1?' attempt':' attempts')+'</summary>'+bar('Hint A',w,n)+bar('Hint B',v,m)+'<p>Next type to try here: '+(L.choose(a,i)?'a sentence starter':'a clue')+'</p></details>';}).join('')+
+      L.stages.map((k,i)=>{const [n,w,m,v]=a.slice(6+i*5);return '<details><summary>'+k+' · '+(n+m)+(n+m===1?' attempt':' attempts')+'</summary>'+bar('Clue',w,n)+bar('Sentence starter',v,m)+'<p>Next type to try here: '+(L.choose(a,i)?'a sentence starter':'a clue')+'</p></details>';}).join('')+
       '<h3>Player ratings</h3>'+ratings.map((k,i)=>bar(k,a[2+i],a[2]+a[3]+a[4],false)).join('')+
-      '<details><summary>How the game learns</summary><p>For the first name reminder or after two misses on the same part, the character offers a clue (A) or a sentence starter (B). Older saves can include earlier versions of these hints. It favors whichever more often leads to progress, but still tests the less familiar one. This is a two-choice bandit using UCB1.</p><p>Progress means starting the invitation conversation, adding correct details, matching the invitation, or making a poster or moving closer to large print and the correct schedule. When you move forward, the extra help fades. If you get stuck they return. You can always ask for help.</p><p>Ratings tell us how it felt. Only next-attempt results teach the hint picker. These charts cannot prove someone learned the skill. Try a fresh task without help to check.</p></details>'+
+      '<details><summary>How the game learns</summary><p>For the first name reminder or after two misses on the same part, the character offers a clue or a sentence starter. Older saves can include earlier versions of these hints. It favors whichever more often leads to progress, but still tests the less familiar one. This is a two-choice bandit using UCB1.</p><p>Progress means starting the invitation conversation, adding correct details, matching the invitation, or making a poster or moving closer to large print and the correct schedule. When you move forward, the extra help fades. If you get stuck they return. You can always ask for help.</p><p>Ratings tell us how it felt. Only next-attempt results teach the hint picker. These charts cannot prove someone learned the skill. Try a fresh task without help to check.</p></details>'+
       (snapshot?button('stats','See my own dashboard'):button('share-stats','Share my results')+' '+button('snapshot','Share dashboard snapshot','plain')+' '+(pool.length?button('forget-pool','Manage imported reports','plain'):''))+'</section>');
   }
   function shareStats(){
@@ -4163,6 +4415,16 @@ window.PVFeedback=(()=>{
   }
   const neighbors={invite:'Biscuit',poster:'Rose',pizza:'Mia',picnic:'Mia'};
   Storybook.memories=storyMemories;
+  Storybook.reaction=id=>{
+    if(id==='birthdayEnd')return db.hungAfterMidnight
+      ? 'That little PM you fixed saved the party. Biscuit can sleep in!'
+      : 'You included 3 PM and the diner. Look who found us right on time!';
+    if(id==='posterEnd'){
+      const p=db.finishedPoster;
+      if(p && Object.hasOwn(bake.colors,p.color))return 'I can read those big '+p.color+' letters from here! '+(p.cupcakes?'Biscuit spotted the cupcakes too.':'Saturday at 10 AM. That matches my note!');
+    }
+    return window.PVPizzaView.reaction(id);
+  };
   function showFinale(){
     if(!Object.values(storyMemories()).every(Boolean))return showTown();
     if (!db.sawTownEnding) { db.sawTownEnding=true; save(); }
@@ -4468,7 +4730,7 @@ window.PVFeedback=(()=>{
         return;
       }
       case 'practice':
-        Storybook.pause();Practice.open(b.closest('.theatre')?.dataset.scene);musicLabels();return;
+        Storybook.pause();Practice.open(b.closest('.theatre')?.dataset.scene,closePanel);musicLabels();return;
       case 'reuse': return reusePrompt(c.turns.at(-1).result);
       case 'copy-full': return copy($('#reuse-text').value);
       case 'town-ending': return showFinale();
