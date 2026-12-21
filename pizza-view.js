@@ -114,14 +114,14 @@
     const r=data.round, q=F.questions[r.index], lesson=r.phase==='lesson', done=r.phase==='done';
     const picnic=r.phase==='picnic', practice=r.phase==='practice';
     const showingHint = r.hint && r.reply===(picnic?F.picnicHints:F.hints(q))[r.hint.arm];
-    $('#pizza-note').textContent=picnic?'I put two plates on one side of my blanket and two plates on the opposite side. I need one cup for each plate. How many cups should I pack?':lesson?F.original:'Which is the larger share of a same-size pizza?';
+    $('#pizza-note').textContent=picnic?'I set two plates on one side of my blanket and two on the other. Each plate needs a cup. I want to do the counting myself!':lesson?F.original:'Which is the larger share of a same-size pizza?';
     $('#pizza-who').textContent=picnic?'Mia asks':lesson?'Your grandkid asks':'Your turn';
     $('#pizza-title').textContent=picnic?'Mia’s picnic':lesson?'Pizza fractions':done?'Problem solved':'Try one yourself';
     $('#pizza-directions').textContent=picnic ? 'Ask Haven to give Mia a clue. Leave the number of cups for her to figure out.' : lesson
       ? (r.pieces ? (r.pair.length===1 ? 'Look at the shaded part. Next, try comparing two shares.' : !r.cut && r.pair[0][1]!==r.pair[1][1] ? 'These slices are different sizes. Compare the shaded areas. Then tap Next to try one yourself.' : 'Count the shaded slices of the same size. Then tap Next to try one yourself.') : 'Ask Haven to draw two pizza shares. Use different fractions so your grandkid can solve the homework.')
       : 'Count the colored slices. Which share is larger?';
     if(picnic) $('#pizza-directions').textContent=R.level(r,'picnic')==='Harder'?
-      'Write a request that lets Mia work out the answer herself.':'Ask for a drawing or one clue. Leave the counting to Mia.';
+      'Write a request that lets Mia work out the answer herself.':'Ask Haven for a clue or a drawing to help Mia count the cups.';
     $('#pizza-level').textContent=R.label(r,picnic?'picnic':'pizza');
     $('#pizza-directions').hidden=done || (practice && showingHint) || (picnic && !!r.feedback);
     board.replaceChildren();

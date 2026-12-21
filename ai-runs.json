@@ -226,5 +226,157 @@
       ]
     },
     "observation": "Haven phone check 2026-12-16"
+  },
+  {
+    "v": 1,
+    "id": "weekly-2026-12-20-birthday-Harder-ordinary",
+    "mode": "ordinary",
+    "source": "ai",
+    "game": "birthday",
+    "level": "Harder",
+    "first": 1,
+    "done": true,
+    "steps": {
+      "start": [
+        0,
+        1
+      ]
+    },
+    "observation": "Haven phone check 2026-12-20"
+  },
+  {
+    "v": 1,
+    "id": "weekly-2026-12-20-birthday-Harder-recovery",
+    "mode": "recovery",
+    "source": "ai",
+    "game": "birthday",
+    "level": "Harder",
+    "first": 0,
+    "done": true,
+    "steps": {
+      "start": [
+        1,
+        2
+      ]
+    },
+    "observation": "Haven phone check 2026-12-20"
+  },
+  {
+    "v": 1,
+    "id": "weekly-2026-12-20-bake-Beginner-ordinary",
+    "mode": "ordinary",
+    "source": "ai",
+    "game": "bake",
+    "level": "Beginner",
+    "first": 1,
+    "done": true,
+    "steps": {
+      "start": [
+        0,
+        1
+      ]
+    },
+    "observation": "Haven phone check 2026-12-20"
+  },
+  {
+    "v": 1,
+    "id": "weekly-2026-12-20-bake-Beginner-recovery",
+    "mode": "recovery",
+    "source": "ai",
+    "game": "bake",
+    "level": "Beginner",
+    "first": 0,
+    "done": true,
+    "steps": {
+      "start": [
+        1,
+        2
+      ]
+    },
+    "observation": "Haven phone check 2026-12-20"
+  },
+  {
+    "v": 1,
+    "id": "weekly-2026-12-20-pizza-Harder-ordinary",
+    "mode": "ordinary",
+    "source": "ai",
+    "game": "pizza",
+    "level": "Harder",
+    "first": 1,
+    "done": true,
+    "steps": {
+      "draw": [
+        0,
+        1
+      ],
+      "compare": [
+        0,
+        1
+      ]
+    },
+    "observation": "Haven phone check 2026-12-20"
+  },
+  {
+    "v": 1,
+    "id": "weekly-2026-12-20-pizza-Harder-recovery",
+    "mode": "recovery",
+    "source": "ai",
+    "game": "pizza",
+    "level": "Harder",
+    "first": 0,
+    "done": true,
+    "steps": {
+      "draw": [
+        0,
+        1
+      ],
+      "pick": [
+        1,
+        1
+      ],
+      "compare": [
+        0,
+        1
+      ]
+    },
+    "observation": "Haven phone check 2026-12-20"
+  },
+  {
+    "v": 1,
+    "id": "weekly-2026-12-20-picnic-Beginner-ordinary",
+    "mode": "ordinary",
+    "source": "ai",
+    "game": "picnic",
+    "level": "Beginner",
+    "first": 1,
+    "done": true,
+    "steps": {
+      "clue": [
+        0,
+        1
+      ]
+    },
+    "observation": "Haven phone check 2026-12-20"
+  },
+  {
+    "v": 1,
+    "id": "weekly-2026-12-20-picnic-Beginner-recovery",
+    "mode": "recovery",
+    "source": "ai",
+    "game": "picnic",
+    "level": "Beginner",
+    "first": 0,
+    "done": true,
+    "steps": {
+      "total": [
+        1,
+        1
+      ],
+      "clue": [
+        0,
+        1
+      ]
+    },
+    "observation": "Haven phone check 2026-12-20"
   }
 ]

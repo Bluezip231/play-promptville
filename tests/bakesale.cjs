@@ -57,3 +57,14 @@ const typo = bake.answer('Make a bake sale poster for Rose’s Diner, Satruday a
   {poster:{...initial.poster,day:'Friday',size:1}});
 assert.equal(typo.state.poster.day,'Saturday');
 assert.equal(typo.state.poster.size,2);
+
+for(const ink of ['navy','black','blue']) {
+  const result=bake.answer('Bake sale poster with big '+ink+' letters on cream paper');
+  assert.equal(result.state.poster.color,ink);
+  assert.equal(result.state.poster.size,2);
+  assert.ok(bake.describe(result.state.poster).includes(ink+' lettering'));
+}
+assert.equal(bake.answer('Make a sign with large black letters on a pale yellow background').state.poster.color,'black');
+assert.equal(bake.answer('Use navy blue lettering',initial).state.poster.color,'navy');
+assert.equal(bake.answer('A pink and green background',initial).state.poster.color,initial.poster.color);
+assert.equal(bake.answer('Use navy letters on red and white paper',initial).state.poster.color,'navy');

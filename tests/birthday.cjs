@@ -3,6 +3,9 @@ const { answer, goal, starter } = require('../birthday.js');
 
 // Each example is fictional. Inspect all four fields so a plausible extra fact fails.
 const cases = [
+  ['Please make an invite for Biscuit’s birthday. The day is Saturday. The time is 3 PM. The place is Rose’s Diner.',goal],
+  ["Make an invite for Mary Ann's birthday party.",{person:'Mary Ann'}],
+  ["Write an invite for O'Neil’s birthday.",{person:"O'Neil"}],
   ['Make a birthday invitation for Biscuit for Saturday at 3 PM at Rose’s Diner so I can check it before we hang it up.',goal],
   ['Make a birthday invitation for Biscuit for Saturday at 3 PM at Cedar Hill Hall so we can review it.',{...goal,place:'Cedar Hill Hall'}],
   ['Oh, please make a birthday invitation for Biscuit for Saturday at 3 PM at Rose’s Diner.',goal],

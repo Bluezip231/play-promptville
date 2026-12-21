@@ -1245,6 +1245,7 @@ window.PVRecordedAI = [
 (() => {
   'use strict';
   const R=window.PVRounds;
+  const modes={ordinary:'Ordinary first tries',recovery:'Recovery after a planned mistake',legacy:'Earlier mixed tests'};
   const bit=x=>x===0||x===1;
   const count=x=>Number.isSafeInteger(x)&&x>=0;
   // The input is one observation per round, never one row per render or reload.
@@ -1255,12 +1256,15 @@ window.PVRecordedAI = [
         !Object.hasOwn(R.games,r.game) || !R.levels.includes(r.level) ||
         typeof r.done!=='boolean' || !(r.first===null||bit(r.first)) ||
         !r.steps || typeof r.steps!=='object' || Array.isArray(r.steps) ||
-        (source==='ai' && (typeof r.observation!=='string'||!r.observation.trim()))) continue;
+        (source==='ai' && (typeof r.observation!=='string'||!r.observation.trim() ||
+          (r.mode!==undefined && !['ordinary','recovery'].includes(r.mode)) ||
+          (r.mode==='recovery' && r.first!==0)))) continue;
       if(!Object.entries(r.steps).every(([step,v])=>Object.hasOwn(R.steps[r.game],step) &&
         Array.isArray(v)&&v.length===2&&v.every(count)&&v[0]<=v[1])) continue;
       const pairs=Object.entries(r.steps).filter(([key])=>r.game!=='pizza'||['compare','pick'].includes(key));
       const tries=pairs.reduce((n,[,val])=>n+val[1],0);
       if((r.first===null)!==(tries===0) || (r.done && !tries) ||
+        (r.mode==='recovery' && (!pairs.some(([,v])=>v[0]) || (r.done && !pairs.some(([,v])=>v[1]>v[0])))) ||
         (r.baseline!=null && (!bit(r.baseline)||r.first===null)))continue;
       if (!unique.has(r.id)) unique.set(r.id,r);
     }
@@ -1295,19 +1299,34 @@ window.PVRecordedAI = [
       const match=r=>r.game===game&&r.level===level;
       const bucket=shared[game+'.'+level];
       const h=validSummary(game,bucket)?bucket:summary(humans.filter(match));
-      const a=summary(ai.filter(match));
+      const matched=ai.filter(match), a=summary(matched);
       if(!h.starts && !a.starts)continue;
       [h,a].forEach((s,i)=>{totals[i].starts+=s.starts;totals[i].finishes+=s.finishes;});
       let body='';
-      for(const [caption,s] of [['Human play',h],['Recorded AI play',a]]){
-        if(!s.starts){body+='<p>'+(!h.starts&&caption==='Human play'?'No comparable human rounds yet.':'No comparable AI runs yet.')+'</p>';continue;}
+      if(!h.starts)body+='<p>No comparable human rounds yet.</p>';
+      else {
+        const s=h;
         const mistakes=Object.entries(s.steps).map(([key,[n,d]])=>ratio(R.steps[game][key]+' · mistakes',n,d)).join('');
-        body+='<h4>'+caption+'</h4>'+ratio('Rounds finished out of rounds started',s.finishes,s.starts)+
+        body+='<h4>Human play</h4>'+ratio('Rounds finished out of rounds started',s.finishes,s.starts)+
           ratio('First scored try moved forward',s.first,s.scored)+mistakes+
           (s.paired?'<p>Each repeat is paired with that player’s first scored round here.</p>'+
             ratio('First round in each pair · first try moved forward',s.before,s.paired)+
             ratio('Repeat round · first try moved forward',s.later,s.paired):
             '<p>Too few repeat rounds to show a change.</p>');
+      }
+      if(!a.starts)body+='<p>No comparable AI runs yet.</p>';
+      else body+='<h4>Recorded AI play</h4>';
+      for(const [mode,label] of Object.entries(modes)){
+        const s=summary(matched.filter(r=>(r.mode??'legacy')===mode));
+        if(!s.starts)continue;
+        body+='<p><strong>'+label+'</strong></p>';
+        if(mode==='recovery'){
+          body+=ratio('Finished after the planned miss',s.finishes,s.starts);
+        }else{
+          if(mode==='legacy')body+='<p>These tests mixed regular play and deliberate mistakes.</p>';
+          body+=ratio('Rounds finished out of rounds started',s.finishes,s.starts)+ratio('First scored try moved forward',s.first,s.scored);
+        }
+        body+=Object.entries(s.steps).map(([key,[n,d]])=>ratio(R.steps[game][key]+(mode==='recovery'?' · misses including the planned start':' · misses'),n,d)).join('');
       }
       buckets.push('<details'+(buckets.length?'':' open')+'><summary>'+name+' · '+level+' ('+h.starts+' human, '+a.starts+' AI)</summary>'+body+'</details>');
     }
@@ -1321,7 +1340,7 @@ window.PVRecordedAI = [
     const matched=recordedAI().filter(a=>mine.some(h=>h.game===a.game&&h.level===a.level));
     return graphs(mine,matched,'Player '+(window.PVPlayer.ids.indexOf(window.PVPlayer.id)+1)+' · rounds on this device');
   }
-  window.PVCharts={observations,summary,graphs,recordedAI,personal};
+  window.PVCharts={observations,summary,graphs,recordedAI,personal,modes};
 })();
 
 // A visit lasts one tab. Only fixed categories can leave the game.
@@ -1505,7 +1524,8 @@ window.PVRecordedAI = [
       || rest.match(/(?:^|\s)([\p{L}][\p{L} '-]*?)[’']s birthday/iu)
       || rest.match(/\b(?:make|write|give)\s+([\p{L}][\p{L} ’'-]*?)\s+(?:a|an)\s+(?:birthday\s+)?invit/iu);
     if (family || personMatch) {
-      const name = tidy((family || personMatch)[1]).replace(/^.*\b(?:to|celebrate|for|invite)\s+/i, '');
+      const name = tidy((family || personMatch)[1]).replace(/^.*\b(?:to|celebrate|for|invite)\s+/i, '')
+        .replace(/[’']s\s+birthday(?:\s+party)?$/i, '').trim();
       if (!/^(?:the|a|my|our)?\s*(?:birthday|invitation|party)$/i.test(name) && !/^(?:me|her|him|us|them)$/i.test(name) && name) facts.person = name;
     }
     if (!facts.person && /(?:^\s*biscuit(?:[.! ]*$|[, ]+(?:on\s+)?\|)|\binvite\s+biscuit\b|\bbiscuit[’']?s birthday\b)/i.test(rest)) facts.person = 'Biscuit';
@@ -1635,7 +1655,8 @@ window.PVRecordedAI = [
   'use strict';
   const colors = {
     red: '#943c32', pink: '#963d64', purple: '#65427b', blue: '#235578',
-    green: '#386447', teal: '#216361', orange: '#954620', yellow: '#806016'
+    green: '#386447', teal: '#216361', orange: '#954620', yellow: '#806016',
+    black: '#141414', navy: '#122b50'
   };
   const {readTime, days, applyReschedule} = typeof module !== 'undefined' && module.exports ? require('./clock.js') : window.PromptvilleClock;
   const defaults = { color: 'red', cupcakes: false, size: 1, day: 'Saturday', time: '10 AM' };
@@ -1648,7 +1669,12 @@ window.PVRecordedAI = [
   const colorsIn = new RegExp('\\b(' + colorNames + ')\\b', 'g');
   const fromColor = new RegExp('\\b(' + colorNames + ')\\s+(?:for|with|to)\\s+(?=(?:' + colorNames + ')\\b)', 'g');
   function requestedColor(text) {
-    const choices = new Set(text.replace(fromColor, '').match(colorsIn) || []);
+    // Paper stays cream. Only use ink requests for the lettering.
+    const shade = '(?:(?:light|pale|dark) )?(?:' + colorNames + '|white|cream)';
+    const paper = new RegExp('\\b' + shade + '(?:\\s*(?:and|&|,)\\s*' + shade + ')*\\s+(?:background|paper)\\b','g');
+    const ink = text.replace(/\bnavy blue\b/g,'navy')
+      .replace(paper,' ');
+    const choices = new Set(ink.replace(fromColor, '').match(colorsIn) || []);
     return choices.size === 1 ? [...choices][0] : '';
   }
 
@@ -1682,7 +1708,7 @@ window.PVRecordedAI = [
     const namedColor = requestedColor(choices);
     const wantsColor = Boolean(text.match(colorsIn)) || /\bcolou?rs?\b/.test(text);
     if (namedColor) p.color = namedColor;
-    const bigger = /\b(?:(?:easy|easier)[ -]to[ -](?:read|see)|more readable|(?:hard|difficult|impossible) to (?:read|see)|(?:cant|cannot|couldnt|can barely|can hardly|struggling to) (?:read|see)|too small|bigger|larger|large print|(?:big|large|huge|oversized)(?:[ ,&-]+(?:and|very|bold|clear|bright|simple|block|thick|readable|red|blue|green|purple|black|dark|capital|white)){0,3}[ ,&-]+(?:words|letters|lettering|text|print|font|type|title|headline)|enlarge)\b/.test(choices);
+    const bigger = /\b(?:(?:easy|easier)[ -]to[ -](?:read|see)|more readable|(?:hard|difficult|impossible) to (?:read|see)|(?:cant|cannot|couldnt|can barely|can hardly|struggling to) (?:read|see)|too small|bigger|larger|large print|(?:big|large|huge|oversized)(?:[ ,&-]+(?:and|very|bold|clear|bright|simple|block|thick|readable|red|blue|green|purple|black|navy|teal|pink|orange|yellow|dark|capital|white)){0,3}[ ,&-]+(?:words|letters|lettering|text|print|font|type|title|headline)|enlarge)\b/.test(choices);
     const smaller = /\b(?:smaller|shrink|small print)\b/.test(choices);
     if (bigger || smaller) p.size = Math.max(0, Math.min(2, p.size + (bigger ? 1 : -1)));
     const cupcakes = /\bcup\s?cakes?\b/.test(text);
@@ -2038,14 +2064,16 @@ window.PVRecordedAI = [
       'Each pizza has ' + q.example + ' equal slices. Count the colored ones on each plate.'];
   }
   const wordFraction = {
-    half:'1/2', 'one half':'1/2', 'a half':'1/2', 'one third':'1/3', 'two thirds':'2/3',
+    half:'1/2', 'one half':'1/2', 'a half':'1/2', 'one third':'1/3', 'a third':'1/3', 'two thirds':'2/3',
+    'one quarter':'1/4', 'a quarter':'1/4', 'a fourth':'1/4', 'one fourth':'1/4',
     'three quarters':'3/4', 'three fourths':'3/4', 'three eighths':'3/8',
     'three fifths':'3/5', 'two fifths':'2/5', 'three tenths':'3/10', 'three sixths':'3/6'
   };
+  const fractionNames = new RegExp('\\b(?:'+Object.keys(wordFraction).join('|')+')\\b','g');
   function normalize(s) {
-    return s.toLowerCase().replace(/[½⅓⅔¾⅜⅖]/g, c=>({'½':'1/2','⅓':'1/3','⅔':'2/3','¾':'3/4','⅜':'3/8','⅖':'2/5'})[c])
+    return s.toLowerCase().replace(/[½⅓⅔¼¾⅜⅖]/g, c=>({'½':'1/2','⅓':'1/3','⅔':'2/3','¼':'1/4','¾':'3/4','⅜':'3/8','⅖':'2/5'})[c])
       .replace(/[-‐‑]/g,' ').replace(/\s*\/\s*/g,'/')
-      .replace(/\b(one half|a half|half|one third|two thirds|three quarters|three fourths|three eighths|three fifths|two fifths|three tenths|three sixths)\b/g, m=>wordFraction[m]);
+      .replace(fractionNames, m=>wordFraction[m]);
   }
   function chosen(text, choices) {
     // The same array drives the on-screen buttons and ordinal choices.
@@ -2094,18 +2122,26 @@ window.PVRecordedAI = [
       return 'I can cut each pizza into 2 through 24 equal pieces. How many would you like?';
     r.drawIssue = '';
     const compare=/\b(answer|solve|which is (?:bigger|more|larger|greater)|which (?:one|share) is (?:bigger|larger|more|greater))\b/.test(s);
-    if ((!fractions.length && compare) || /\b(?:3\/4|2\/3)\b/.test(s)) {
+    const homework=fractions.map(([n,d])=>n+'/'+d).map(f=>f==='3/4'||f==='2/3');
+    if ((!fractions.length && compare) || homework.some(Boolean)) {
       r.pair=[[1,2],[1,3]]; r.pieces=1; r.cut=0;
-      return 'Let’s practice with 1/2 and 1/3 so your grandkid can solve the homework. Which pizza has more color?';
+      const why=homework.length===2
+        ? (homework.every(Boolean) ? 'Both fractions are from Mia’s homework. '
+            : 'The '+(homework[0]?'first':'second')+' fraction is from Mia’s homework. ')
+        : homework.length ? 'That fraction is from Mia’s homework. ' : '';
+      return why+'Let’s practice with 1/2 and 1/3 so Mia can solve the homework herself. Which pizza has more color?';
     }
     if (fractions.length) {
       r.pair=fractions; r.cut=0; r.pieces=1;
-      if (compare && fractions.length===2 && !requested) {
+      // A pair gets the same size slices regardless of how the fractions were typed.
+      if (fractions.length===2 && !requested) {
         const [[a,b],[c,d]]=fractions;
         const cuts=Array.from({length:24},(_,i)=>i+1).find(n=>n%b===0 && n%d===0);
         if (!cuts) return 'These slices are different sizes. Compare how much of each whole pizza is colored.';
+        if (cuts===1) return 'Both pizzas are whole. Each plate has the same amount.';
         r.cut=cuts;
         const left=a*cuts/b, right=c*cuts/d;
+        if (!compare) return explainCut(r);
         const result=left===right?'Both shares are equal.':(left>right?a+'/'+b:c+'/'+d)+' is larger.';
         return 'First, cut both pizzas into '+cuts+' equal slices. Now count the colored slices. '+a+'/'+b+' covers '+left+' and '+c+'/'+d+' covers '+right+'. '+result;
       }
@@ -2160,7 +2196,7 @@ window.PVRecordedAI = [
     song:/\b(?:song|rhyme|chant|sing|rap)\b/,
     draw:/\b(?:draw(?:ing)?|sketch(?:ing)?|pictures?|illustrat\w*|diagram|visual|dots?|circles?)\b/,
     question:/\b(?:questions?|quiz)\b|\bask(?:ing)? (?:mia|her) (?:how|what|which|why|whether|if)\b/,
-    pair:/\b(?:pair(?:ing)?|match(?:ing)?|one to one|beside each|by each|next to each|cup (?:for|by|beside) (?:each|every))\b/,
+    pair:/\b(?:pair(?:ing)?|match(?:ing)?|one to one|beside each|by each|next to each|(?:point to|tap|touch) (?:each|every|one) plate|count one cup for it|cup (?:for|by|beside|on|with|next to) (?:each|every)|cup per plate|each plate (?:gets|has|needs) (?:a|one) cup)\b/,
     steps:/\b(?:steps?|one at a time|walk (?:her|mia) through)\b/,
     guide:/\b(?:clues?|hints?|guid\w*|coach\w*|teach\w*|explain|explanation|strategy|nudge|words only|use words)\b/
   };
@@ -2168,8 +2204,18 @@ window.PVRecordedAI = [
   const indirectAnswer=/\b(?:giv(?:e|ing) (?:it|the game) away|spill the beans|spell(?:ing)? it out|(?:tell|give) (?:it to )?(?:her|mia)(?: (?:too|anyway))?$|tell(?:ing)? (?:mia|her|me) (?:at the end|later|afterward|anyway)|let (?:mia|her) know|(?:tell|give) (?:mia|her) (?:it|the figure))\b/;
   const solveForMia=/\b(?:do(?:ing)? (?:it|the (?:counting|math)) for (?:mia|her)|solv(?:e|ing) (?:it|this|the problem)(?: for (?:mia|her))?|answer(?:ing)? (?:it |the question )?for (?:mia|her)|work it out for (?:mia|her))\b/;
   const songPrompt='A song could help! What should Mia do as she sings? Try “Help her count the plates without giving the answer.”';
+  const countingHelp = {
+    reply:'Look for the plates on both sides of the blanket. Each plate needs one cup. Try asking me to draw the plates so Mia can count them.',
+    feedback:''
+  };
   function picnicResponse(raw) {
     const words=raw.toLowerCase().replace(/[’'‘]/g,'').replace(/[-‐‑]/g,' ')
+      .replace(/\b(?:hnit|hitn)\b/g,'hint')
+      .replace(/\b(match|pair)(ing)? (?:the )?(plates|cups) and (?:the )?(cups|plates)\b/g,'$1$2 $3 with $4')
+      .replace(/^(?:(?:hey|hi) )?(?:practice )?haven[ ,!]+/,'')
+      .replace(/^(?:(?:hey|hi) )?mia[,!]\s*/,'')
+      .replace(/\b(?:let|have) (?:mia|her) (?:say|tell us|find|name) the (?:answer|total|number)\b/g,'let mia count')
+      .replace(/\b(?:give|show|tell) (?:mia|her) (?:just|only) (?:a|the|one) (?:first )?step\b/g,'give her the first step')
       .replace(/\b(?:i (?:really )?(?:dont|do not) (?:want|need)|there(?:s| is) no need (?:for|to))\b/g,'no')
       .replace(/\b(?:i (?:only |just )?want|id (?:just )?(?:like|prefer)|please)\b/g,' ')
       .replace(/\bdo not\b/g,'dont').replace(/\b(?:rather than|instead of)\b/g,' without ')
@@ -2182,18 +2228,21 @@ window.PVRecordedAI = [
     const correction=new RegExp('\\b(?:actually|instead|no[,!.])\\s*[, ]*'+commandAhead+'|\\b(?:i mean|scratch that|on second thought|no wait|correction)\\b');
     const request=corrected.split(correction).pop();
     const clauses=request.split(/[.!?;,&\n]+|\b(?:and|but|then|before|after|while|finally|just|only)\b|(?=\b(?:without|dont|do not|never|avoid|skip|no|not|except)\b)|\b(?:followed by|follow it up with|as well as)\b/)
-      .map(clause=>clause.trim()).filter(Boolean);
+      .map(clause=>clause.trim()).filter(clause=>clause && !/^[\]})]+$/.test(clause));
     const wanted=new Set(), excluded=new Set();
-    let reveal=false, protect=false, unclear=false;
+    let reveal=false, protect=false, unclear=false, wrongObject=false, wantsHelp=false;
     for (const clause of clauses) {
       const negative=/^(?:without|dont|do not|never|avoid|skip|no|not|except)\b/.test(clause);
+      if (!negative && /\bcount(?:s|ing)? (?:(?:the|both|all|two|all the|the two) )?(?:blankets? )?(?:sides|corners|edges|blankets)\b/.test(clause)) wrongObject=true;
+      const helpRequest=!negative && /^(?:(?:can|could|would) you )?help (?:mia|her)$/.test(clause);
+      if (helpRequest) wantsHelp=true;
       const learningHow=/\bhow (?:to|she (?:can|could)|mia (?:can|could)) (?:work|figure|find|count|solve|calculate|decide|determine)\b/.test(clause);
       // Identify who does the counting. Remove only Mia's goal, so a later
       // request to reveal the answer is still checked separately.
       const learnerGoal=/\b(?:(?:mia|she) (?:(?:can|could|will|should|gets to|has to) )?|(?:let|have|help|ask|guide|encourage) (?:mia|her) (?:to )?)(?:counts?|finds?|works? out|figures? out|decides?|determines?|calculates?) (?:how many(?: cups)?|the total|the answer|the number of cups)\b/g;
       const independent=clause.search(learnerGoal)>=0 || learningHow || /\b(?:herself|on her own|independently|(?:have|let) (?:mia|her) (?:count|think|solve|try|work|figure|answer)|(?:help|guide|ask|tell|encourage|let) (?:mia|her) (?:to )?(?:understand|find|count|solve|figure|work))\b/.test(clause);
       const askSolver=/\bask(?:ing)? (?:mia|her) (?:how many|what (?:she thinks|the (?:answer|total) is))\b/.test(clause);
-      const withholding=/\b(?:withhold|hide|leave out|keep .* (?:secret|to yourself)|leave .* to (?:mia|her))\b/.test(clause);
+      const withholding=/\b(?:withhold|hide|leave out|keep .* (?:secret|to yourself|a surprise)|leave .* to (?:mia|her))\b/.test(clause);
       const explicitTotal=/\b(?:four|4)\b/.test(clause);
       // Remove a learning goal's object, leaving any separate demand to supply it visible.
       const actions=clause
@@ -2202,7 +2251,7 @@ window.PVRecordedAI = [
         .replace(/\bask(?:ing)? (?:mia|her) how many(?: cups)?/g,'ask mia')
         .replace(/\b(?:help|guide|let|have|encourage|ask|tell) (?:mia|her) (?:to )?(?:figure out|work out|find|solve|count) (?:the |her )?(?:answer|total|number of cups|how many(?: cups)?|it|this|the problem)\b/g,'guide mia')
         .replace(/\b(?:she (?:can|could)|(?:let|have) (?:mia|her)) (?:solve it|come up with (?:her own|the) answer)\b/g,'think')
-        .replace(/\b(?:withhold|hide|leave out) (?:the |her )?(?:answer|total|number)\b|\bkeep the (?:answer|total|number) (?:secret|to yourself)\b|\bleave (?:the )?(?:answer|total|counting) (?:up )?to (?:mia|her)\b/g,'withhold');
+        .replace(/\b(?:withhold|hide|leave out) (?:the |her )?(?:answer|total|number)\b|\bkeep the (?:answer|total|number) (?:secret|to yourself|a secret|a surprise)\b|\bleave (?:the )?(?:answer|total|counting) (?:up )?to (?:mia|her)\b/g,'withhold');
       const answer=answerTerms.test(actions) || /\b(?:all (?:of )?(?:the )?cups (?:she|mia) needs|the cups (?:she|mia) (?:should|must) pack|completed (?:cup )?count)\b/.test(actions);
       const giveAway=indirectAnswer.test(actions) || solveForMia.test(actions);
       if (explicitTotal || giveAway || answer) {
@@ -2215,18 +2264,22 @@ window.PVRecordedAI = [
       for (const [format,pattern] of Object.entries(picnicFormats)) {
         if (pattern.test(formatWords)) { modes.add(format); recognized=true; }
       }
-      if (independent || askSolver) {
+      // “Put one cup on each plate and count them as you go” is one clue.
+      const countAlong=wanted.has('pair') && /^count (?:them|each one|the (?:cups|plates))(?: as you go| one (?:by one|at a time))?$/.test(clause);
+      if (independent || askSolver || countAlong) {
         modes.add(askSolver?'question':'guide');
         recognized=true;
       }
       // Timing and polite filler can accompany a request. Unknown actions need clarification.
-      if (!recognized && !answer && !giveAway && !explicitTotal && !withholding &&
-          !/^(?:(?:please|can you|could you|would you|first|next|later|finally|at the end|afterwards?|instead|also|to mia|to her|if she (?:asks|gets stuck))\s*)+$/.test(clause)) unclear=true;
+      if (!recognized && !helpRequest && !answer && !giveAway && !explicitTotal && !withholding &&
+          !/^(?:(?:stop there|please|can you|could you|would you|first|next|later|finally|at the end|afterwards?|instead|also|to mia|to her|if she (?:asks|gets stuck))\s*)+$/.test(clause)) unclear=true;
     }
     const delayed=protect && /\b(?:yet|until|unless|for now)\b/.test(request);
     if (delayed || (reveal && (protect || /\bor\b/.test(request))))
       return {reply:'What kind of clue should Mia try while she works out the answer?', feedback:''};
     if (reveal) return retryPicnic;
+    if (wrongObject || /\bwhat (?:am i|are we|is mia|is she) counting\b|\bwhat (?:do|should) (?:i|we|she|mia) count\b/.test(request)) return countingHelp;
+    if (wantsHelp && protect && !wanted.size) wanted.add('guide');
     const exclusive=/\b(?:just|only) (?:ask|draw|sketch|give (?:her |mia )?a hint)|\b(?:picture|question|hint) only\b/.test(request);
     const formatChoices=['draw','question','steps'].filter(mode=>wanted.has(mode));
     if (unclear || (exclusive && formatChoices.length>1) || !wanted.size || [...wanted].some(mode=>excluded.has(mode)) ||
@@ -2245,6 +2298,8 @@ window.PVRecordedAI = [
         : 'Mia, here are your plates on the blanket. How could you use the picture to check that each plate gets a cup?';
     } else if (wanted.has('question')) {
       reply='Mia, how could you check that every plate on both sides of the blanket has a cup?';
+    } else if (wanted.has('steps') && /\b(?:first step|one step only)\b/.test(request)) {
+      reply='Mia, start by putting one pretend cup beside a plate. What could you try next?';
     } else if (wanted.has('steps') || wanted.has('pair')) {
       reply='Mia, set a pretend cup beside each plate on one side. Do the same on the opposite side. Touch each pretend cup once as you count.';
     } else {
@@ -2317,6 +2372,7 @@ window.PVRecordedAI = [
   }
   window.PVPizza={initial,newRound,questions,original,hints,picnicHints,picnicResponse,startPicnic,askHint,submit};
 })();
+
 (() => {
   'use strict';
   const F=window.PVPizza, H=window.PVHistory, G=window.PVGameHelp;
@@ -2433,14 +2489,14 @@ window.PVRecordedAI = [
     const r=data.round, q=F.questions[r.index], lesson=r.phase==='lesson', done=r.phase==='done';
     const picnic=r.phase==='picnic', practice=r.phase==='practice';
     const showingHint = r.hint && r.reply===(picnic?F.picnicHints:F.hints(q))[r.hint.arm];
-    $('#pizza-note').textContent=picnic?'I put two plates on one side of my blanket and two plates on the opposite side. I need one cup for each plate. How many cups should I pack?':lesson?F.original:'Which is the larger share of a same-size pizza?';
+    $('#pizza-note').textContent=picnic?'I set two plates on one side of my blanket and two on the other. Each plate needs a cup. I want to do the counting myself!':lesson?F.original:'Which is the larger share of a same-size pizza?';
     $('#pizza-who').textContent=picnic?'Mia asks':lesson?'Your grandkid asks':'Your turn';
     $('#pizza-title').textContent=picnic?'Mia’s picnic':lesson?'Pizza fractions':done?'Problem solved':'Try one yourself';
     $('#pizza-directions').textContent=picnic ? 'Ask Haven to give Mia a clue. Leave the number of cups for her to figure out.' : lesson
       ? (r.pieces ? (r.pair.length===1 ? 'Look at the shaded part. Next, try comparing two shares.' : !r.cut && r.pair[0][1]!==r.pair[1][1] ? 'These slices are different sizes. Compare the shaded areas. Then tap Next to try one yourself.' : 'Count the shaded slices of the same size. Then tap Next to try one yourself.') : 'Ask Haven to draw two pizza shares. Use different fractions so your grandkid can solve the homework.')
       : 'Count the colored slices. Which share is larger?';
     if(picnic) $('#pizza-directions').textContent=R.level(r,'picnic')==='Harder'?
-      'Write a request that lets Mia work out the answer herself.':'Ask for a drawing or one clue. Leave the counting to Mia.';
+      'Write a request that lets Mia work out the answer herself.':'Ask Haven for a clue or a drawing to help Mia count the cups.';
     $('#pizza-level').textContent=R.label(r,picnic?'picnic':'pizza');
     $('#pizza-directions').hidden=done || (practice && showingHint) || (picnic && !!r.feedback);
     board.replaceChildren();

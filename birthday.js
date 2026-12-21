@@ -84,7 +84,8 @@
       || rest.match(/(?:^|\s)([\p{L}][\p{L} '-]*?)[’']s birthday/iu)
       || rest.match(/\b(?:make|write|give)\s+([\p{L}][\p{L} ’'-]*?)\s+(?:a|an)\s+(?:birthday\s+)?invit/iu);
     if (family || personMatch) {
-      const name = tidy((family || personMatch)[1]).replace(/^.*\b(?:to|celebrate|for|invite)\s+/i, '');
+      const name = tidy((family || personMatch)[1]).replace(/^.*\b(?:to|celebrate|for|invite)\s+/i, '')
+        .replace(/[’']s\s+birthday(?:\s+party)?$/i, '').trim();
       if (!/^(?:the|a|my|our)?\s*(?:birthday|invitation|party)$/i.test(name) && !/^(?:me|her|him|us|them)$/i.test(name) && name) facts.person = name;
     }
     if (!facts.person && /(?:^\s*biscuit(?:[.! ]*$|[, ]+(?:on\s+)?\|)|\binvite\s+biscuit\b|\bbiscuit[’']?s birthday\b)/i.test(rest)) facts.person = 'Biscuit';

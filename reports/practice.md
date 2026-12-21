@@ -1,8 +1,45 @@
 # Promptville · Practice report
 
-These are recorded AI playtests. The same tester can play a story more than once. Each attempt counts as one round.
+In each new test session, Haven plays each story twice in separate phone-sized browsers at the same difficulty. One AI player tries to solve it right away. The other starts with a planned mistake, then uses the feedback. These tests skip the opening movie. Each visit counts once, even when the same tester plays again.
 
-## Completion and first tries
+A first try counts when the game scores a move. Drawing pizza is practice. Scoring starts with a comparison or choice. These results describe fictional play and cannot measure what a person learned.
+
+## Ordinary first tries
+
+| Story | Difficulty | Finished | First scored try moved forward |
+| --- | --- | --- | --- |
+| Biscuit’s birthday | Harder | 1/1 (100%) | 1/1 (100%) |
+| Rose’s bake sale | Beginner | 1/1 (100%) | 1/1 (100%) |
+| Pizza fractions | Harder | 1/1 (100%) | 1/1 (100%) |
+| Mia’s picnic | Beginner | 1/1 (100%) | 1/1 (100%) |
+| Total | Across levels | 4/4 (100%) | 4/4 (100%) |
+
+Step counts include retries.
+
+No misses recorded in the supplied steps.
+
+## Recovery after a planned mistake
+
+Every round here starts with a scored miss. The useful question is whether the tester can finish after that.
+
+| Story | Difficulty | Finished after the planned miss |
+| --- | --- | --- |
+| Biscuit’s birthday | Harder | 1/1 (100%) |
+| Rose’s bake sale | Beginner | 1/1 (100%) |
+| Pizza fractions | Harder | 1/1 (100%) |
+| Mia’s picnic | Beginner | 1/1 (100%) |
+| Total | Across levels | 4/4 (100%) |
+
+Step counts include the planned opening mistakes and later retries.
+
+- **Biscuit’s birthday · Harder** — Starting the invitation had 1 missed attempt out of 2.
+- **Rose’s bake sale · Beginner** — Starting the poster had 1 missed attempt out of 2.
+- **Pizza fractions · Harder** — Giving one answer had 1 missed attempt out of 1.
+- **Mia’s picnic · Beginner** — Leaving the counting to Mia had 1 missed attempt out of 1.
+
+## Earlier mixed tests
+
+Older rounds combined different testing instructions. Some testers were asked to make mistakes. The first-try rate here cannot stand in for an ordinary start.
 
 | Story | Difficulty | Finished | First scored try moved forward |
 | --- | --- | --- | --- |
@@ -10,16 +47,12 @@ These are recorded AI playtests. The same tester can play a story more than once
 | Rose’s bake sale | Beginner | 3/3 (100%) | 3/3 (100%) |
 | Pizza fractions | Harder | 3/3 (100%) | 3/3 (100%) |
 | Mia’s picnic | Beginner | 3/3 (100%) | 0/3 (0%) |
-| All recorded rounds | Across levels | 12/12 (100%) | 9/12 (75%) |
+| Total | Across levels | 12/12 (100%) | 9/12 (75%) |
 
-Finishing can take several tries. The first-try column excludes rounds with no scored move. In the pizza story, drawing a share is practice. Scoring starts with a comparison or choice.
-
-## Where to look next
+Step counts include retries.
 
 - **Mia’s picnic · Beginner** — Choosing a clue had 5 missed attempts out of 8.
 - **Mia’s picnic · Beginner** — Leaving the counting to Mia had 1 missed attempt out of 1.
-
-Step counts include retries. A tester can make a mistake on purpose to check the feedback. Use these counts to choose prompts to replay. Measuring learning would take repeat trials with real players.
 
 ## How the hint picker responds
 

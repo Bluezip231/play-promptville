@@ -6,7 +6,7 @@ global.location = { search: '?agent=1' };
 require('../rounds.js');
 require('../round-charts.js');
 const { games, levels, steps } = window.PVRounds;
-const { observations, summary } = window.PVCharts;
+const { observations, summary, modes } = window.PVCharts;
 const learn = require('../learning.js');
 
 function rate(n, d) {
@@ -17,37 +17,49 @@ function report(raw) {
   if (!Array.isArray(raw)) throw Error('Expected an array of AI rounds');
   const rows = observations(raw, 'ai');
   if (raw.length !== rows.length) throw Error('Check for invalid, duplicate or non-AI rounds');
-  const overall = summary(rows);
   const lines = [
     '# Promptville · Practice report', '',
-    'These are recorded AI playtests. The same tester can play a story more than once. Each attempt counts as one round.', '',
-    '## Completion and first tries', '',
-    '| Story | Difficulty | Finished | First scored try moved forward |',
-    '| --- | --- | --- | --- |',
+    'In each new test session, Haven plays each story twice in separate phone-sized browsers at the same difficulty. One AI player tries to solve it right away. The other starts with a planned mistake, then uses the feedback. These tests skip the opening movie. Each visit counts once, even when the same tester plays again.', '',
+    'A first try counts when the game scores a move. Drawing pizza is practice. Scoring starts with a comparison or choice. These results describe fictional play and cannot measure what a person learned.', ''
   ];
-  const issues = [];
-  for (const [game, title] of Object.entries(games)) {
-    for (const level of levels) {
-      const slice = rows.filter(r => r.game === game && r.level === level);
-      if (!slice.length) continue;
-      const s = summary(slice);
-      lines.push('| ' + [title, level, rate(s.finishes, s.starts), rate(s.first, s.scored)].join(' | ') + ' |');
-      for (const [key, [errors, tries]] of Object.entries(s.steps)) {
-        if (errors) issues.push({ title, level, step: steps[game][key], errors, tries });
+  for (const [mode, label] of Object.entries(modes)) {
+    const group = rows.filter(r => (r.mode ?? 'legacy') === mode);
+    if (!group.length) continue;
+    const recovery = mode === 'recovery';
+    lines.push('## ' + label, '');
+    if (recovery) lines.push('Every round here starts with a scored miss. The useful question is whether the tester can finish after that.', '');
+    if (mode === 'legacy') lines.push('Older rounds combined different testing instructions. Some testers were asked to make mistakes. The first-try rate here cannot stand in for an ordinary start.', '');
+    lines.push(recovery ? '| Story | Difficulty | Finished after the planned miss |' : '| Story | Difficulty | Finished | First scored try moved forward |',
+      recovery ? '| --- | --- | --- |' : '| --- | --- | --- | --- |');
+    const issues = [];
+    function addRow(title,level,s) {
+      const cells = [title, level, rate(s.finishes,s.starts)];
+      if (!recovery) cells.push(rate(s.first,s.scored));
+      lines.push('| ' + cells.join(' | ') + ' |');
+    }
+    for (const [game, title] of Object.entries(games)) {
+      for (const level of levels) {
+        const slice = group.filter(r => r.game === game && r.level === level);
+        if (!slice.length) continue;
+        const s = summary(slice);
+        addRow(title,level,s);
+        for (const [key,[errors,tries]] of Object.entries(s.steps)) {
+          if (errors) issues.push({title,level,step:steps[game][key],errors,tries});
+        }
       }
     }
+    addRow('Total','Across levels',summary(group));
+    lines.push('', recovery ? 'Step counts include the planned opening mistakes and later retries.' : 'Step counts include retries.', '');
+    issues.sort((a,b) => b.errors - a.errors);
+    for (const i of issues) {
+      lines.push('- **' + i.title + ' · ' + i.level + '** — ' + i.step + ' had ' + i.errors +
+        ' missed ' + (i.errors === 1 ? 'attempt' : 'attempts') + ' out of ' + i.tries + '.');
+    }
+    if (!issues.length) lines.push('No misses recorded in the supplied steps.');
+    lines.push('');
   }
-  lines.push('| All recorded rounds | Across levels | ' + rate(overall.finishes, overall.starts) +
-    ' | ' + rate(overall.first, overall.scored) + ' |', '',
-    'Finishing can take several tries. The first-try column excludes rounds with no scored move. In the pizza story, drawing a share is practice. Scoring starts with a comparison or choice.', '',
-    '## Where to look next', '');
-  issues.sort((a,b) => b.errors - a.errors);
-  for (const i of issues) {
-    lines.push('- **' + i.title + ' · ' + i.level + '** — ' + i.step + ' had ' + i.errors +
-      ' missed ' + (i.errors === 1 ? 'attempt' : 'attempts') + ' out of ' + i.tries + '.');
-  }
-  if (!issues.length) lines.push('No misses recorded in the supplied steps.');
-  lines.push('', 'Step counts include retries. A tester can make a mistake on purpose to check the feedback. Use these counts to choose prompts to replay. Measuring learning would take repeat trials with real players.', '',
+  if (!rows.length) lines.push('No recorded rounds yet.', '');
+  lines.push(
     '## How the hint picker responds', '',
     'This separate simulation gives the picker two hints. One always leads to progress and the other never does. After 100 choices the hints swap roles. The picker keeps its earlier results.', '',
     '| Choices | Hint A picked | Hint B picked | Simulated progress |','| --- | --- | --- | --- |');

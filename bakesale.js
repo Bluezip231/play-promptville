@@ -2,7 +2,8 @@
   'use strict';
   const colors = {
     red: '#943c32', pink: '#963d64', purple: '#65427b', blue: '#235578',
-    green: '#386447', teal: '#216361', orange: '#954620', yellow: '#806016'
+    green: '#386447', teal: '#216361', orange: '#954620', yellow: '#806016',
+    black: '#141414', navy: '#122b50'
   };
   const {readTime, days, applyReschedule} = typeof module !== 'undefined' && module.exports ? require('./clock.js') : window.PromptvilleClock;
   const defaults = { color: 'red', cupcakes: false, size: 1, day: 'Saturday', time: '10 AM' };
@@ -15,7 +16,12 @@
   const colorsIn = new RegExp('\\b(' + colorNames + ')\\b', 'g');
   const fromColor = new RegExp('\\b(' + colorNames + ')\\s+(?:for|with|to)\\s+(?=(?:' + colorNames + ')\\b)', 'g');
   function requestedColor(text) {
-    const choices = new Set(text.replace(fromColor, '').match(colorsIn) || []);
+    // Paper stays cream. Only use ink requests for the lettering.
+    const shade = '(?:(?:light|pale|dark) )?(?:' + colorNames + '|white|cream)';
+    const paper = new RegExp('\\b' + shade + '(?:\\s*(?:and|&|,)\\s*' + shade + ')*\\s+(?:background|paper)\\b','g');
+    const ink = text.replace(/\bnavy blue\b/g,'navy')
+      .replace(paper,' ');
+    const choices = new Set(ink.replace(fromColor, '').match(colorsIn) || []);
     return choices.size === 1 ? [...choices][0] : '';
   }
 
@@ -49,7 +55,7 @@
     const namedColor = requestedColor(choices);
     const wantsColor = Boolean(text.match(colorsIn)) || /\bcolou?rs?\b/.test(text);
     if (namedColor) p.color = namedColor;
-    const bigger = /\b(?:(?:easy|easier)[ -]to[ -](?:read|see)|more readable|(?:hard|difficult|impossible) to (?:read|see)|(?:cant|cannot|couldnt|can barely|can hardly|struggling to) (?:read|see)|too small|bigger|larger|large print|(?:big|large|huge|oversized)(?:[ ,&-]+(?:and|very|bold|clear|bright|simple|block|thick|readable|red|blue|green|purple|black|dark|capital|white)){0,3}[ ,&-]+(?:words|letters|lettering|text|print|font|type|title|headline)|enlarge)\b/.test(choices);
+    const bigger = /\b(?:(?:easy|easier)[ -]to[ -](?:read|see)|more readable|(?:hard|difficult|impossible) to (?:read|see)|(?:cant|cannot|couldnt|can barely|can hardly|struggling to) (?:read|see)|too small|bigger|larger|large print|(?:big|large|huge|oversized)(?:[ ,&-]+(?:and|very|bold|clear|bright|simple|block|thick|readable|red|blue|green|purple|black|navy|teal|pink|orange|yellow|dark|capital|white)){0,3}[ ,&-]+(?:words|letters|lettering|text|print|font|type|title|headline)|enlarge)\b/.test(choices);
     const smaller = /\b(?:smaller|shrink|small print)\b/.test(choices);
     if (bigger || smaller) p.size = Math.max(0, Math.min(2, p.size + (bigger ? 1 : -1)));
     const cupcakes = /\bcup\s?cakes?\b/.test(text);
