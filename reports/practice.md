@@ -8,11 +8,11 @@ A first try counts when the game scores a move. Drawing pizza is practice. Scori
 
 | Story | Difficulty | Finished | First scored try moved forward |
 | --- | --- | --- | --- |
-| Biscuit’s birthday | Harder | 2/2 (100%) | 2/2 (100%) |
-| Rose’s bake sale | Beginner | 2/2 (100%) | 2/2 (100%) |
-| Pizza fractions | Harder | 2/2 (100%) | 2/2 (100%) |
-| Mia’s picnic | Beginner | 2/2 (100%) | 2/2 (100%) |
-| Total | Across levels | 8/8 (100%) | 8/8 (100%) |
+| Biscuit’s birthday | Harder | 3/3 (100%) | 3/3 (100%) |
+| Rose’s bake sale | Beginner | 3/3 (100%) | 3/3 (100%) |
+| Pizza fractions | Harder | 3/3 (100%) | 3/3 (100%) |
+| Mia’s picnic | Beginner | 3/3 (100%) | 3/3 (100%) |
+| Total | Across levels | 12/12 (100%) | 12/12 (100%) |
 
 Step counts include retries.
 
@@ -24,18 +24,18 @@ Every round here starts with a scored miss. The useful question is whether the t
 
 | Story | Difficulty | Finished after the planned miss |
 | --- | --- | --- |
-| Biscuit’s birthday | Harder | 2/2 (100%) |
-| Rose’s bake sale | Beginner | 2/2 (100%) |
-| Pizza fractions | Harder | 2/2 (100%) |
-| Mia’s picnic | Beginner | 2/2 (100%) |
-| Total | Across levels | 8/8 (100%) |
+| Biscuit’s birthday | Harder | 3/3 (100%) |
+| Rose’s bake sale | Beginner | 3/3 (100%) |
+| Pizza fractions | Harder | 3/3 (100%) |
+| Mia’s picnic | Beginner | 3/3 (100%) |
+| Total | Across levels | 12/12 (100%) |
 
 Step counts include the planned opening mistakes and later retries.
 
-- **Biscuit’s birthday · Harder** — Starting the invitation had 2 missed attempts out of 4.
-- **Rose’s bake sale · Beginner** — Starting the poster had 2 missed attempts out of 4.
-- **Pizza fractions · Harder** — Giving one answer had 2 missed attempts out of 2.
-- **Mia’s picnic · Beginner** — Leaving the counting to Mia had 2 missed attempts out of 2.
+- **Biscuit’s birthday · Harder** — Starting the invitation had 3 missed attempts out of 6.
+- **Rose’s bake sale · Beginner** — Starting the poster had 3 missed attempts out of 6.
+- **Pizza fractions · Harder** — Giving one answer had 3 missed attempts out of 3.
+- **Mia’s picnic · Beginner** — Leaving the counting to Mia had 3 missed attempts out of 3.
 
 ## Earlier mixed tests
 
